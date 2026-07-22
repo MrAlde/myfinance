@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Wedding of Haris & Sugi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+<div id="cinemaIntro" class="cinema-intro" aria-hidden="true"><div class="cinema-logo"><span>H</span><i>&</i><span>S</span><small>A love story begins</small></div></div>
+<canvas id="sparkles"></canvas><div id="petals"></div><div class="light-beam"></div>
+
+<section id="cover" class="cover">
+  <div class="cover-bg"></div><div class="shade"></div>
+  <div class="cover-box">
+    <p class="upper">The Wedding Of</p>
+    <h1>Haris <b>&</b> Sugi</h1>
+    <p>Sabtu, 26 Juli 2026</p>
+    <div class="guest">Kepada Yth.<br><strong id="guestName">Bapak/Ibu/Saudara/i</strong></div>
+    <div id="envelope" class="envelope">
+      <div class="back"></div><div class="letter">With Love<strong>H & S</strong></div>
+      <div class="left"></div><div class="right"></div><div class="bottom"></div>
+      <div class="flap"></div><div class="seal">H&S</div>
+    </div>
+    <button id="openBtn" class="btn">💌 Buka Undangan</button>
+  </div>
+</section>
+
+<audio id="music" loop><source src="assets/music.mp3" type="audio/mpeg"></audio>
+<button id="musicBtn" class="music">🎵</button>
+
+<main>
+<section class="hero" id="home">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="hero-vignette" aria-hidden="true"></div>
+  <div class="hero-content">
+    <p class="upper hero-kicker">We Are Getting Married</p>
+    <h2><span>Haris</span><b>&</b><span>Sugi</span></h2>
+    <div class="hero-divider"><i></i><em>♥</em><i></i></div>
+    <p class="hero-date">Sabtu, 26 Juli 2026</p>
+    <a class="scroll-cue" href="#couple"><span>Scroll to discover</span><i></i></a>
+  </div>
+</section>
+
+<section id="couple" class="section">
+  <p class="intro reveal">Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan pernikahan kami.</p>
+  <div class="couple">
+    <article class="card reveal"><img src="assets/images/pria.jpg" alt="Mempelai pria"><h3>Haris</h3><p>Putra pertama dari</p><strong>Bapak Aldi & Ibu Mia</strong></article>
+    <div class="and reveal">&</div>
+    <article class="card reveal"><img src="assets/images/wanita.jpg" alt="Mempelai wanita"><h3>Sugi</h3><p>Putri pertama dari</p><strong>Bapak David & Ibu Mulia</strong></article>
+  </div>
+</section>
+
+<section class="section story">
+  <header class="title reveal"><p>Our Journey</p><h2>Love Story</h2></header>
+  <div class="timeline">
+    <article class="reveal"><span>2025</span><div><h3>Pertama Bertemu</h3><p>Bertemu di sebuah KTV .</p></div></article>
+    <article class="reveal"><span>2025</span><div><h3>Mulai Bersama</h3><p>Karena sering ketemu jadi muncul rasa lebih dalam.</p></div></article>
+    <article class="reveal"><span>2026</span><div><h3>Menuju Pernikahan</h3><p>Dengan restu keluarga, kami melangkah menuju pernikahan.</p></div></article>
+  </div>
+</section>
+
+<section class="section date">
+  <header class="title reveal"><p>Save The Date</p><h2>Hari Bahagia</h2></header>
+  <div id="countdown" class="countdown reveal">
+    <div><strong id="days">00</strong><small>Hari</small></div><div><strong id="hours">00</strong><small>Jam</small></div>
+    <div><strong id="minutes">00</strong><small>Menit</small></div><div><strong id="seconds">00</strong><small>Detik</small></div>
+  </div>
+  <div class="events">
+    <article class="reveal"><h3>💍 Akad Nikah</h3><p>Jumat, 25 Juli 2026</p><p>08.00 WIB – Selesai</p><p>Masjid Agung Medan</p></article>
+    <article class="reveal"><h3>🥂 Resepsi</h3><p>Sabtu, 26 Juli 2026</p><p>11.00 WIB – Selesai</p><p>Hotel JW Marriott</p></article>
+  </div>
+  <a class="btn reveal" href="https://maps.google.com" target="_blank">📍 Buka Google Maps</a>
+</section>
+
+<section class="section gallery">
+  <header class="title reveal"><p>Sweet Memories</p><h2>Our Gallery</h2></header>
+  <div id="slider" class="slider reveal">
+    <button class="nav prev">‹</button>
+    <img class="slide active" src="assets/images/foto1.jpg" alt="Galeri 1">
+    <img class="slide" src="assets/images/foto2.jpg" alt="Galeri 2">
+    <img class="slide" src="assets/images/foto3.jpg" alt="Galeri 3">
+    <img class="slide" src="assets/images/foto4.jpg" alt="Galeri 4">
+    <button class="nav next">›</button><button id="fullBtn" class="full">⛶ Fullscreen</button>
+  </div><div id="dots" class="dots"></div>
+</section>
+
+<section class="section quote"><div class="quote-box reveal">“<p>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri supaya kamu merasa tenteram kepadanya.</p><strong>QS. Ar-Rum: 21</strong></div></section>
+
+<section class="section gift">
+  <header class="title reveal"><p>Tanda Kasih</p><h2>Wedding Gift</h2></header>
+  <div class="banks">
+    <article class="reveal"><p>Bank JAGO</p><strong id="rek1">109421503112</strong><span>a.n. Aldisyah</span><button data-copy="rek1">Salin Rekening</button></article>
+    <article class="reveal"><p>Bank SEABANK</p><strong id="rek2">0987654321</strong><span>a.n. Haris</span><button data-copy="rek2">Salin Rekening</button></article>
+  </div>
+</section>
+
+<section class="section rsvp">
+  <header class="title reveal"><p>Konfirmasi Kehadiran</p><h2>RSVP & Ucapan</h2></header>
+  <form id="rsvpForm" class="form reveal">
+    <input id="name" placeholder="Nama" required>
+    <select id="attendance" required><option value="">Pilih kehadiran</option><option>Hadir</option><option>Tidak Hadir</option></select>
+    <input id="count" type="number" min="1" max="10" value="1">
+    <textarea id="message" rows="4" placeholder="Tuliskan ucapan..." required></textarea>
+    <button class="btn">Kirim Ucapan 💌</button>
+  </form>
+  <small class="note">Versi ini menyimpan ucapan hanya di browser masing-masing.</small>
+  <div id="guestbook" class="guestbook reveal"></div>
+</section>
+
+<section class="closing"><div class="reveal"><p>Merupakan kehormatan bagi kami apabila Anda berkenan hadir.</p><h2>Terima Kasih</h2><h3>Haris & Sugi</h3><button id="partyBtn" class="btn">🎆 Rayakan Bersama</button></div></section>
+</main>
+
+<div id="lightbox" class="lightbox" aria-hidden="true"><button class="lightbox-close" aria-label="Tutup">×</button><button class="lightbox-nav lightbox-prev" aria-label="Sebelumnya">‹</button><img id="lightboxImg" alt="Foto galeri fullscreen"><button class="lightbox-nav lightbox-next" aria-label="Berikutnya">›</button><div id="lightboxCounter" class="lightbox-counter"></div></div>
+<div id="toast" class="toast">Berhasil</div><div id="confetti"></div>
+<script src="script.js"></script>
+</body></html>
