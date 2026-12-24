@@ -15,6 +15,7 @@ let kategori = { pemasukan: [], pengeluaran: [] };
 let pengguna = null;
 let transaksi = [];
 let targetTabungan = [];
+let anggaranBulanan = [];
 let pengaturanKeuangan = { opening_balance: 0, opening_date: tanggalIni() };
 let semuaKategori = [];
 let filterRincianLaporan = "";
@@ -160,10 +161,11 @@ async function hapusKategori(id) {
 }
 function bukaHalaman(nama) {
   document.querySelectorAll(".nav-item").forEach((tombol) => tombol.classList.toggle("aktif", tombol.dataset.halaman === nama));
-  ["ringkasan", "transaksi", "tabungan", "kategori", "laporan"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
-  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan", kategori: "Kelola kategori", laporan: "Laporan keuangan" })[nama];
+  ["ringkasan", "transaksi", "tabungan", "anggaran", "kategori", "laporan"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
+  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan", anggaran: "Anggaran bulanan", kategori: "Kelola kategori", laporan: "Laporan keuangan" })[nama];
   if (nama === "transaksi") gambarDaftarTransaksi();
   if (nama === "tabungan") gambarTarget();
+  if (nama === "anggaran") { if (!$("#bulan-anggaran").value) $("#bulan-anggaran").value = bulanIni(); siapkanKategoriAnggaran(); muatAnggaranBulanan(); }
   if (nama === "kategori") gambarKelolaKategori();
   if (nama === "laporan") { siapkanPeriodeLaporan(); gambarLaporan(); muatCatatanBulanan(); }
 }
@@ -195,6 +197,7 @@ async function muatSemuaData() {
   targetTabungan = hasilTarget.data || [];
   pengaturanKeuangan = hasilPengaturan.data || { opening_balance: 0, opening_date: tanggalIni() };
   gambarRingkasan();
+  siapkanFilterKategori();
   gambarDaftarTransaksi();
   gambarTarget();
 }
@@ -321,9 +324,16 @@ function gambarDaftarTransaksi() {
   const cari = ($("#cari-transaksi")?.value || "").toLocaleLowerCase("id");
   const jenis = $("#filter-jenis")?.value || "";
   const bulan = $("#filter-bulan")?.value || "";
+  const kategoriDipilih = $("#filter-kategori")?.value || "";
+  const dari = $("#filter-dari")?.value || "";
+  const sampai = $("#filter-sampai")?.value || "";
   const data = transaksi.filter((item) => {
     const cocokCari = (item.description + " " + item.category).toLocaleLowerCase("id").includes(cari);
-    return cocokCari && (!jenis || item.transaction_type === jenis) && (!bulan || item.transaction_date.startsWith(bulan));
+    return cocokCari && (!jenis || item.transaction_type === jenis) &&
+      (!bulan || item.transaction_date.startsWith(bulan)) &&
+      (!kategoriDipilih || item.category === kategoriDipilih) &&
+      (!dari || item.transaction_date >= dari) &&
+      (!sampai || item.transaction_date <= sampai);
   });
   $("#daftar-transaksi").innerHTML = buatTabel(data, true);
 }
@@ -388,16 +398,35 @@ function dataPeriodeLaporan() {
 function gambarLaporan() {
   const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value, data=dataPeriodeLaporan();
   const awalPeriode = mode === "bulanan" ? periode + "-01" : periode + "-01-01";
-  const saldoSebelumnya = Number(pengaturanKeuangan.opening_balance || 0) +
+  const saldoAwalTersedia = awalPeriode > pengaturanKeuangan.opening_date;
+  const saldoSebelumnya = saldoAwalTersedia ? Number(pengaturanKeuangan.opening_balance || 0) +
     transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
-      .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
-  $("#laporan-saldo-awal").textContent = formatRupiah(saldoSebelumnya);
+      .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0) : null;
+  $("#laporan-saldo-awal").textContent = saldoAwalTersedia ? formatRupiah(saldoSebelumnya) : "Belum tersedia";
   const tanggalSebelumnya = new Date(awalPeriode + "T00:00:00");
   tanggalSebelumnya.setDate(0);
-  $("#laporan-keterangan-saldo-awal").textContent = "Saldo akhir " + tanggalSebelumnya.toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+  $("#laporan-keterangan-saldo-awal").textContent = saldoAwalTersedia ? "Saldo akhir " + tanggalSebelumnya.toLocaleDateString("id-ID",{month:"long",year:"numeric"}) : "Saldo awal belum berlaku pada periode ini";
   const masuk=data.filter(x=>x.transaction_type==="pemasukan").reduce((a,b)=>a+Number(b.amount),0);
   const keluar=data.filter(x=>x.transaction_type==="pengeluaran").reduce((a,b)=>a+Number(b.amount),0);
   $("#laporan-pemasukan").textContent=formatRupiah(masuk); $("#laporan-pengeluaran").textContent=formatRupiah(keluar);
+  const saldoAkhirTersedia = periode + (mode==="bulanan" ? "-31" : "-12-31") >= pengaturanKeuangan.opening_date;
+  const saldoAkhir = Number(pengaturanKeuangan.opening_balance || 0) +
+    transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date &&
+      item.transaction_date <= (mode==="bulanan" ? new Date(Number(periode.slice(0,4)),Number(periode.slice(5,7)),0).toISOString().slice(0,10) : periode+"-12-31"))
+      .reduce((total,item)=>total+(item.transaction_type==="pemasukan"?1:-1)*Number(item.amount),0);
+  $("#laporan-saldo-akhir").textContent = saldoAkhirTersedia ? formatRupiah(saldoAkhir) : "Belum tersedia";
+  $("#laporan-keterangan-saldo-akhir").textContent = saldoAkhirTersedia ? "Saldo setelah transaksi sampai akhir periode" : "Saldo awal belum berlaku pada periode ini";
+  const topPengeluaran = Object.entries(data.filter(x=>x.transaction_type==="pengeluaran").reduce((acc,x)=>{acc[x.category]=(acc[x.category]||0)+Number(x.amount);return acc;},{})).sort((a,b)=>b[1]-a[1])[0];
+  const persenSimpan = masuk>0 ? (masuk-keluar)/masuk*100 : null;
+  let pembanding = null;
+  if(mode==="bulanan"){
+    const prevDate = new Date(Number(periode.slice(0,4)),Number(periode.slice(5,7))-2,1);
+    const prevKey = prevDate.getFullYear()+"-"+String(prevDate.getMonth()+1).padStart(2,"0");
+    const prevKeluar = transaksi.filter(x=>x.transaction_type==="pengeluaran"&&x.transaction_date.startsWith(prevKey)).reduce((a,b)=>a+Number(b.amount),0);
+    if(prevKeluar>0) pembanding = ((keluar-prevKeluar)/prevKeluar)*100;
+  }
+  $("#analisis-laporan").innerHTML = '<div class="analisis-item"><small>Rasio sisa pemasukan</small><strong>'+(persenSimpan===null?"Belum ada pemasukan":persenSimpan.toFixed(1)+"%")+'</strong><span>'+(persenSimpan!==null&&persenSimpan<0?"Pengeluaran melebihi pemasukan":"Porsi pemasukan setelah pengeluaran")+'</span></div><div class="analisis-item"><small>Pengeluaran terbesar</small><strong>'+(topPengeluaran?aman(topPengeluaran[0]):"Belum ada")+'</strong><span>'+(topPengeluaran?formatRupiah(topPengeluaran[1]):"Belum ada transaksi keluar")+'</span></div><div class="analisis-item"><small>Perbandingan pengeluaran</small><strong>'+(pembanding===null?"Belum cukup data":(pembanding>0?"+":"")+pembanding.toFixed(1)+"%")+'</strong><span>'+(pembanding===null?"Perlu data bulan sebelumnya":pembanding>0?"Lebih tinggi dari bulan lalu":pembanding<0?"Lebih rendah dari bulan lalu":"Sama dengan bulan lalu")+'</span></div>';
+
   $("#laporan-saldo").textContent=formatRupiah(masuk-keluar); $("#laporan-jumlah").textContent=data.length+" transaksi";
   $("#pilih-periode-bulan").classList.toggle("tersembunyi",mode!=="bulanan");
   $("#pilih-periode-tahun").classList.toggle("tersembunyi",mode!=="tahunan");
@@ -432,6 +461,92 @@ async function simpanCatatanBulanan(){
   tombol.disabled=false;tombol.textContent="Simpan catatan";
   if(hasil.error)return beriPesan("Catatan gagal disimpan: "+hasil.error.message,true);
   catatanBulananId=hasil.data.id;$("#status-catatan").textContent="Tersimpan pada "+new Date(hasil.data.updated_at).toLocaleString("id-ID");beriPesan("Catatan bulanan berhasil disimpan.");
+}
+
+
+function siapkanKategoriAnggaran() {
+  const aktif = semuaKategori.filter(item => item.transaction_type === "pengeluaran" && item.is_active);
+  const terpilih = $("#kategori-anggaran").value;
+  $("#kategori-anggaran").innerHTML = aktif.map(item => '<option value="'+aman(item.name)+'">'+aman(item.name)+'</option>').join("");
+  if (aktif.some(item => item.name === terpilih)) $("#kategori-anggaran").value = terpilih;
+}
+function hitungPengeluaranKategori(bulan, nama) {
+  return transaksi.filter(item => item.transaction_type === "pengeluaran" &&
+    item.category === nama && item.transaction_date.startsWith(bulan))
+    .reduce((total,item) => total + Number(item.amount),0);
+}
+async function muatAnggaranBulanan() {
+  const bulan = $("#bulan-anggaran").value;
+  if (!bulan || !pengguna) return;
+  const tombol = $("#form-anggaran").querySelector('button[type="submit"]');
+  tombol.disabled = true;
+  try {
+    const hasil = await db.from("monthly_budgets").select("*").eq("user_id",pengguna.id).eq("budget_month",bulan+"-01").order("category");
+    if (hasil.error) throw hasil.error;
+    anggaranBulanan = hasil.data || [];
+    gambarAnggaran();
+  } catch(error) {
+    beriPesan("Anggaran gagal dimuat: "+error.message,true);
+    $("#daftar-anggaran").innerHTML = '<p class="kosong">Anggaran belum dapat dimuat.</p>';
+  } finally { tombol.disabled = false; }
+}
+function gambarAnggaran() {
+  const bulan = $("#bulan-anggaran").value;
+  if (!anggaranBulanan.length) {
+    $("#daftar-anggaran").innerHTML = '<p class="kosong">Belum ada anggaran untuk bulan ini. Tambahkan batas pengeluaran per kategori di atas.</p>';
+    return;
+  }
+  $("#daftar-anggaran").innerHTML = anggaranBulanan.map(item => {
+    const terpakai = hitungPengeluaranKategori(bulan,item.category);
+    const persen = terpakai / Number(item.limit_amount) * 100;
+    const sisa = Number(item.limit_amount) - terpakai;
+    const status = persen >= 100 ? "Melebihi batas" : persen >= 80 ? "Mendekati batas" : "Masih aman";
+    return '<article class="kartu-anggaran"><div class="anggaran-atas"><div><b>'+aman(item.category)+'</b><small>'+status+'</small></div><div class="anggaran-aksi"><button type="button" data-ubah-anggaran="'+item.id+'">Ubah</button><button type="button" data-hapus-anggaran="'+item.id+'">Hapus</button></div></div><div class="anggaran-nominal"><strong>'+formatRupiah(terpakai)+'</strong><span>dari '+formatRupiah(item.limit_amount)+'</span></div><div class="jalur-anggaran"><i class="'+(persen>=100?"melewati":persen>=80?"waspada":"aman")+'" style="width:'+Math.min(100,persen)+'%"></i></div><div class="anggaran-bawah"><span>'+persen.toFixed(1)+'% terpakai</span><b class="'+(sisa<0?"nominal keluar":"")+'">'+(sisa>=0?"Sisa ":"Melebihi ")+formatRupiah(Math.abs(sisa))+'</b></div></article>';
+  }).join("");
+}
+function isiFormAnggaran(id) {
+  const item = anggaranBulanan.find(x => x.id === id);
+  if (!item) return;
+  $("#kategori-anggaran").value = item.category;
+  $("#nominal-anggaran").value = item.limit_amount;
+  $("#form-anggaran").dataset.editId = item.id;
+  $("#form-anggaran").querySelector('button[type="submit"]').textContent = "Simpan perubahan";
+}
+async function simpanAnggaran(event) {
+  event.preventDefault();
+  const bulan = $("#bulan-anggaran").value, category = $("#kategori-anggaran").value;
+  const limit_amount = Number($("#nominal-anggaran").value);
+  if (!bulan || !category || !Number.isFinite(limit_amount) || limit_amount <= 0) return beriPesan("Lengkapi bulan, kategori, dan batas anggaran yang benar.",true);
+  const form = $("#form-anggaran"), tombol = form.querySelector('button[type="submit"]');
+  tombol.disabled = true;
+  const editId = form.dataset.editId;
+  try {
+    let hasil;
+    const payload = { user_id: pengguna.id, budget_month: bulan+"-01", category, limit_amount, updated_at: new Date().toISOString() };
+    if (editId) hasil = await db.from("monthly_budgets").update(payload).eq("id",editId).select().single();
+    else {
+      const existing = await db.from("monthly_budgets").select("id").eq("user_id",pengguna.id).eq("budget_month",bulan+"-01").eq("category",category).maybeSingle();
+      if (existing.error) throw existing.error;
+      hasil = existing.data
+        ? await db.from("monthly_budgets").update({limit_amount,updated_at:new Date().toISOString()}).eq("id",existing.data.id).select().single()
+        : await db.from("monthly_budgets").insert(payload).select().single();
+    }
+    if (hasil.error) throw hasil.error;
+    form.reset(); delete form.dataset.editId; tombol.textContent = "＋ Simpan anggaran";
+    $("#bulan-anggaran").value = bulan;
+    siapkanKategoriAnggaran();
+    await muatAnggaranBulanan();
+    beriPesan("Anggaran berhasil disimpan.");
+  } catch(error) { beriPesan("Anggaran gagal disimpan: "+error.message,true); }
+  finally { tombol.disabled = false; }
+}
+async function hapusAnggaran(id) {
+  const item = anggaranBulanan.find(x => x.id === id);
+  if (!item || !confirm('Hapus anggaran kategori "'+item.category+'" untuk bulan ini?')) return;
+  const hasil = await db.from("monthly_budgets").delete().eq("id",id).eq("user_id",pengguna.id).select("id");
+  if (hasil.error) return beriPesan("Anggaran gagal dihapus: "+hasil.error.message,true);
+  if (!hasil.data?.length) return beriPesan("Anggaran tidak ditemukan atau tidak memiliki izin.",true);
+  await muatAnggaranBulanan(); beriPesan("Anggaran berhasil dihapus.");
 }
 
 function bukaDialogTarget(target = null) {
@@ -520,10 +635,18 @@ $("#jenis-laporan").addEventListener("change", gambarLaporan);
 $("#periode-bulan").addEventListener("change", gambarLaporan);
 $("#periode-tahun").addEventListener("change", gambarLaporan);
 $("#bulan-catatan").addEventListener("change", muatCatatanBulanan);
+$("#bulan-anggaran").addEventListener("change", muatAnggaranBulanan);
+$("#form-anggaran").addEventListener("submit", simpanAnggaran);
 $("#simpan-catatan").addEventListener("click", simpanCatatanBulanan);
 $("#reset-filter-laporan").addEventListener("click",()=>{filterRincianLaporan="";gambarLaporan();});
 document.querySelectorAll("[data-filter-laporan]").forEach(button=>button.addEventListener("click",()=>{filterRincianLaporan=filterRincianLaporan===button.dataset.filterLaporan?"":button.dataset.filterLaporan;gambarLaporan();}));
-["cari-transaksi", "filter-jenis", "filter-bulan"].forEach((id) => $("#" + id).addEventListener("input", gambarDaftarTransaksi));
+["cari-transaksi", "filter-jenis", "filter-bulan", "filter-kategori", "filter-dari", "filter-sampai"].forEach((id) => $("#" + id).addEventListener("input", gambarDaftarTransaksi));
+function siapkanFilterKategori() {
+  const sebelumnya = $("#filter-kategori").value;
+  const nama = [...new Set(transaksi.map(item => item.category))].sort((a,b)=>a.localeCompare(b,"id"));
+  $("#filter-kategori").innerHTML = '<option value="">Semua kategori</option>' + nama.map(n => '<option value="'+aman(n)+'">'+aman(n)+'</option>').join("");
+  $("#filter-kategori").value = nama.includes(sebelumnya) ? sebelumnya : "";
+}
 document.body.addEventListener("click", (event) => {
   const ubah = event.target.closest("[data-ubah]");
   const hapus = event.target.closest("[data-hapus]");
@@ -531,12 +654,16 @@ document.body.addEventListener("click", (event) => {
   const hapusTargetButton = event.target.closest("[data-hapus-target]");
   const ubahKat = event.target.closest("[data-ubah-kategori]");
   const hapusKat = event.target.closest("[data-hapus-kategori]");
+  const hapusBudget = event.target.closest("[data-hapus-anggaran]");
+  const ubahBudget = event.target.closest("[data-ubah-anggaran]");
   if (ubah) bukaDialogTransaksi(transaksi.find((item) => item.id === ubah.dataset.ubah));
   if (hapus) hapusTransaksi(hapus.dataset.hapus);
   if (ubahTargetButton) bukaDialogTarget(targetTabungan.find((item) => item.id === ubahTargetButton.dataset.ubahTarget));
   if (hapusTargetButton) hapusTarget(hapusTargetButton.dataset.hapusTarget);
   if (ubahKat) ubahKategori(ubahKat.dataset.ubahKategori);
   if (hapusKat) hapusKategori(hapusKat.dataset.hapusKategori);
+  if (hapusBudget) hapusAnggaran(hapusBudget.dataset.hapusAnggaran);
+  if (ubahBudget) isiFormAnggaran(ubahBudget.dataset.ubahAnggaran);
 });
 document.querySelectorAll("[data-tutup]").forEach((tombol) => tombol.addEventListener("click", () => $("#" + tombol.dataset.tutup).close()));
 
