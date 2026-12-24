@@ -134,6 +134,8 @@ async function ubahKategori(id) {
   if (item.name !== name) {
     const ubahRiwayat = await db.from("transactions").update({ category: name }).eq("user_id", pengguna.id).eq("transaction_type", item.transaction_type).eq("category", item.name);
     if (ubahRiwayat.error) return beriPesan("Nama kategori berubah, tetapi riwayat lama gagal disesuaikan: " + ubahRiwayat.error.message, true);
+    const ubahAnggaran = await db.from("monthly_budgets").update({ category: name, updated_at: new Date().toISOString() }).eq("user_id", pengguna.id).eq("category", item.name);
+    if (ubahAnggaran.error) return beriPesan("Nama kategori berubah, tetapi anggaran lama gagal disesuaikan: " + ubahAnggaran.error.message, true);
   }
   await muatKategori();
   await muatSemuaData();
@@ -151,13 +153,15 @@ async function hapusKategori(id) {
   if (!confirm(`Hapus kategori "${item.name}" dari pilihan transaksi?`)) return;
   const dipakai = await db.from("transactions").select("id", { count: "exact", head: true }).eq("user_id", pengguna.id).eq("transaction_type", item.transaction_type).eq("category", item.name);
   if (dipakai.error) return beriPesan("Gagal memeriksa penggunaan kategori: " + dipakai.error.message, true);
-  const hasil = dipakai.count > 0
+  const dipakaiAnggaran = await db.from("monthly_budgets").select("id", { count: "exact", head: true }).eq("user_id", pengguna.id).eq("category", item.name);
+  if (dipakaiAnggaran.error) return beriPesan("Gagal memeriksa anggaran kategori: " + dipakaiAnggaran.error.message, true);
+  const hasil = dipakai.count > 0 || dipakaiAnggaran.count > 0
     ? await db.from("categories").update({ is_active: false }).eq("id", id)
     : await db.from("categories").delete().eq("id", id);
   if (hasil.error) return beriPesan("Kategori gagal dihapus: " + hasil.error.message, true);
   await muatKategori();
   tampilkanKategori("pemasukan");
-  beriPesan(dipakai.count > 0 ? "Kategori dinonaktifkan. Riwayat transaksi tetap tersimpan." : "Kategori berhasil dihapus.");
+  beriPesan(dipakai.count > 0 || dipakaiAnggaran.count > 0 ? "Kategori dinonaktifkan agar riwayat transaksi dan anggaran tetap utuh." : "Kategori berhasil dihapus.");
 }
 function bukaHalaman(nama) {
   document.querySelectorAll(".nav-item").forEach((tombol) => tombol.classList.toggle("aktif", tombol.dataset.halaman === nama));
@@ -409,10 +413,13 @@ function gambarLaporan() {
   const masuk=data.filter(x=>x.transaction_type==="pemasukan").reduce((a,b)=>a+Number(b.amount),0);
   const keluar=data.filter(x=>x.transaction_type==="pengeluaran").reduce((a,b)=>a+Number(b.amount),0);
   $("#laporan-pemasukan").textContent=formatRupiah(masuk); $("#laporan-pengeluaran").textContent=formatRupiah(keluar);
-  const saldoAkhirTersedia = periode + (mode==="bulanan" ? "-31" : "-12-31") >= pengaturanKeuangan.opening_date;
+  const [tahunPeriode, bulanPeriode] = mode==="bulanan" ? periode.split("-").map(Number) : [Number(periode),12];
+  const hariAkhir = new Date(tahunPeriode,bulanPeriode,0).getDate();
+  const tanggalAkhirPeriode = tahunPeriode+"-"+String(bulanPeriode).padStart(2,"0")+"-"+String(hariAkhir).padStart(2,"0");
+  const saldoAkhirTersedia = tanggalAkhirPeriode >= pengaturanKeuangan.opening_date;
   const saldoAkhir = Number(pengaturanKeuangan.opening_balance || 0) +
     transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date &&
-      item.transaction_date <= (mode==="bulanan" ? new Date(Number(periode.slice(0,4)),Number(periode.slice(5,7)),0).toISOString().slice(0,10) : periode+"-12-31"))
+      item.transaction_date <= tanggalAkhirPeriode)
       .reduce((total,item)=>total+(item.transaction_type==="pemasukan"?1:-1)*Number(item.amount),0);
   $("#laporan-saldo-akhir").textContent = saldoAkhirTersedia ? formatRupiah(saldoAkhir) : "Belum tersedia";
   $("#laporan-keterangan-saldo-akhir").textContent = saldoAkhirTersedia ? "Saldo setelah transaksi sampai akhir periode" : "Saldo awal belum berlaku pada periode ini";
