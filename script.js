@@ -204,6 +204,16 @@ async function muatSemuaData() {
   siapkanFilterKategori();
   gambarDaftarTransaksi();
   gambarTarget();
+
+  // Perbarui halaman yang sedang terbuka setelah transaksi berubah,
+  // agar anggaran dan laporan ikut berubah tanpa perlu memuat ulang browser.
+  if (!$("#halaman-anggaran").classList.contains("tersembunyi")) {
+    gambarAnggaran();
+  }
+  if (!$("#halaman-laporan").classList.contains("tersembunyi")) {
+    siapkanPeriodeLaporan();
+    gambarLaporan();
+  }
 }
 
 function bukaDialogSaldoAwal() {
