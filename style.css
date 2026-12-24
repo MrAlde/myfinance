@@ -389,3 +389,23 @@ input::placeholder,textarea::placeholder{color:#71809b}
   .layar-masuk{padding:16px}
   .kartu-masuk{padding:30px 24px;border-radius:17px}
 }
+
+
+/* Sambutan personal pada halaman masuk */
+.sambutan-personal{
+  margin:0 0 28px!important;
+  font-size:clamp(25px,5vw,31px)!important;
+  line-height:1.25;
+  letter-spacing:-.9px!important;
+  font-weight:800;
+}
+.sambutan-personal span{color:#f8fafc}
+.sambutan-personal strong{
+  display:inline-block;
+  color:#55dfbd;
+  background:linear-gradient(105deg,#7ce8c8 0%,#d8c18a 52%,#72cfe0 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  font-weight:900;
+}
