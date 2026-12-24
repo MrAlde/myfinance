@@ -78,3 +78,7 @@ button.kartu-laporan{cursor:pointer}
 .aksi-catatan small{font-size:10px;color:#839187}
 .judul-tabel-laporan{margin:18px 0 8px}
 @media(max-width:720px){.kontrol-laporan{grid-template-columns:1fr}.kisi-laporan{grid-template-columns:1fr}.kartu-laporan{padding:14px}.kartu-laporan strong{font-size:18px}.aksi-catatan{align-items:flex-start;flex-direction:column}.navigasi{grid-template-columns:repeat(5,minmax(0,1fr))}.nav-item{font-size:8px}}
+
+/* Perbaikan navigasi halaman: status tersembunyi harus mengalahkan display halaman */
+.halaman.tersembunyi{display:none!important}
+.halaman:not(.tersembunyi){display:block}
