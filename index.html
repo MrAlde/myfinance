@@ -45,6 +45,7 @@
         <button class="nav-item aktif" data-halaman="ringkasan"><span>▦</span> Ringkasan</button>
         <button class="nav-item" data-halaman="transaksi"><span>↕</span> Transaksi</button>
         <button class="nav-item" data-halaman="tabungan"><span>◎</span> Target tabungan</button>
+        <button class="nav-item" data-halaman="kategori"><span>☷</span> Kelola kategori</button>
       </nav>
       <div class="kartu-sisi">
         <div class="ikon-sisi">✦</div>
@@ -118,6 +119,22 @@
         <section class="panel">
           <div class="judul-panel"><div><h2>Target tabungan</h2><p>Tentukan tujuan dan pantau perkembangannya</p></div><button id="tambah-target" class="tombol utama">＋ Buat target</button></div>
           <div id="daftar-target" class="kisi-target"><p class="kosong">Belum ada target tabungan. Buat target pertamamu.</p></div>
+        </section>
+      </section>
+
+      <section id="halaman-kategori" class="halaman tersembunyi">
+        <section class="panel">
+          <div class="judul-panel"><div><h2>Kelola kategori</h2><p>Tambah, ubah nama, atau hapus kategori pemasukan dan pengeluaran.</p></div></div>
+          <form id="form-kategori" class="form-kategori">
+            <div><label for="nama-kategori">Nama kategori baru</label><input id="nama-kategori" type="text" maxlength="40" placeholder="Contoh: Freelance" required></div>
+            <div><label for="jenis-kategori">Jenis kategori</label><select id="jenis-kategori"><option value="pemasukan">Pemasukan</option><option value="pengeluaran">Pengeluaran</option></select></div>
+            <button class="tombol utama" type="submit">＋ Tambah kategori</button>
+          </form>
+          <div class="kisi-kategori">
+            <section><h3>Pemasukan</h3><div id="daftar-kategori-pemasukan" class="daftar-kelola-kategori"></div></section>
+            <section><h3>Pengeluaran</h3><div id="daftar-kategori-pengeluaran" class="daftar-kelola-kategori"></div></section>
+          </div>
+          <p class="catatan-kategori">Kategori yang sudah dipakai transaksi akan dinonaktifkan, bukan dihapus permanen, agar riwayat keuangan tetap utuh.</p>
         </section>
       </section>
     </main>
