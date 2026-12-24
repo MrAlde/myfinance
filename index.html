@@ -190,9 +190,9 @@
       <p class="teks-redup">Masukkan gabungan uang tunai, seluruh rekening bank, dan dompet digital yang kamu miliki pada tanggal mulai pencatatan.</p>
       <label for="nominal-saldo-awal">Total saldo awal (Rp)</label>
       <input id="nominal-saldo-awal" type="number" min="0" step="1" placeholder="Contoh: 25000000" required>
-      <label for="tanggal-saldo-awal">Tanggal saldo awal berlaku</label>
+      <label for="tanggal-saldo-awal">Saldo awal per tanggal (akhir hari)</label>
       <input id="tanggal-saldo-awal" type="date" required>
-      <p class="catatan-kategori">Transaksi pada tanggal tersebut dan setelahnya akan ditambahkan atau dikurangi dari saldo awal. Transaksi sebelum tanggal tersebut tidak dihitung agar saldo tidak terhitung dua kali.</p>
+      <p class="catatan-kategori">Saldo awal adalah total uang pada akhir tanggal yang dipilih. Hanya transaksi setelah tanggal tersebut yang akan ditambahkan atau dikurangi, agar transaksi lama tidak terhitung dua kali.</p>
       <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-saldo-awal">Batal</button><button class="tombol utama" type="submit">Simpan saldo awal</button></div>
     </form>
   </dialog>
