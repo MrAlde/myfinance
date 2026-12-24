@@ -7,13 +7,15 @@ const formatRupiah = (nilai) => new Intl.NumberFormat("id-ID", { style: "currenc
 const formatTanggal = (nilai) => new Date(nilai + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 const bulanIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const tanggalIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const kategori = {
+const kategoriBawaan = {
   pemasukan: ["Gaji", "Usaha", "Bonus", "Investasi", "Hadiah", "Lainnya"],
   pengeluaran: ["Makanan", "Transportasi", "Belanja", "Tagihan", "Tempat tinggal", "Kesehatan", "Pendidikan", "Hiburan", "Keluarga", "Lainnya"]
 };
+let kategori = { pemasukan: [], pengeluaran: [] };
 let pengguna = null;
 let transaksi = [];
 let targetTabungan = [];
+let semuaKategori = [];
 let modeDaftar = false;
 let pesanTimer;
 
@@ -29,14 +31,98 @@ function aman(teks) {
   return String(teks ?? "").replace(/[&<>"']/g, (huruf) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[huruf]);
 }
 function tampilkanKategori(jenis, terpilih) {
-  $("#kategori").innerHTML = kategori[jenis].map((nama) => `<option value="${aman(nama)}" ${nama === terpilih ? "selected" : ""}>${aman(nama)}</option>`).join("");
+  const pilihan = [...kategori[jenis]];
+  if (terpilih && !pilihan.includes(terpilih)) pilihan.push(terpilih);
+  $("#kategori").innerHTML = pilihan.map((nama) => `<option value="${aman(nama)}" ${nama === terpilih ? "selected" : ""}>${aman(nama)}</option>`).join("");
+}
+async function muatKategori() {
+  let hasil = await db.from("categories").select("*").order("name");
+  if (hasil.error) throw hasil.error;
+  if (!hasil.data.length) {
+    const awal = Object.entries(kategoriBawaan).flatMap(([jenis, daftar]) => daftar.map((name) => ({
+      user_id: pengguna.id, name, transaction_type: jenis
+    })));
+    const simpan = await db.from("categories").insert(awal).select();
+    if (simpan.error) throw simpan.error;
+    hasil = { data: simpan.data };
+  }
+  semuaKategori = hasil.data || [];
+  kategori = {
+    pemasukan: semuaKategori.filter((item) => item.transaction_type === "pemasukan" && item.is_active).map((item) => item.name),
+    pengeluaran: semuaKategori.filter((item) => item.transaction_type === "pengeluaran" && item.is_active).map((item) => item.name)
+  };
+  gambarKelolaKategori();
+}
+function gambarKelolaKategori() {
+  for (const jenis of ["pemasukan", "pengeluaran"]) {
+    const daftar = semuaKategori.filter((item) => item.transaction_type === jenis);
+    const wadah = $("#daftar-kategori-" + jenis);
+    wadah.innerHTML = daftar.length ? daftar.map((item) => `
+      <div class="baris-kelola-kategori ${item.is_active ? "" : "nonaktif"}">
+        <span>${aman(item.name)} ${item.is_active ? "" : "<small>(Nonaktif)</small>"}</span>
+        <div><button type="button" data-ubah-kategori="${item.id}">Ubah</button>
+        <button type="button" data-hapus-kategori="${item.id}">${item.is_active ? "Hapus" : "Aktifkan"}</button></div>
+      </div>`).join("") : '<p class="kosong">Belum ada kategori.</p>';
+  }
+}
+async function tambahKategori(event) {
+  event.preventDefault();
+  const name = $("#nama-kategori").value.trim();
+  const transaction_type = $("#jenis-kategori").value;
+  if (!name) return;
+  const duplikat = semuaKategori.some((item) => item.transaction_type === transaction_type && item.name.toLocaleLowerCase("id") === name.toLocaleLowerCase("id"));
+  if (duplikat) return beriPesan("Kategori dengan nama itu sudah ada.", true);
+  const hasil = await db.from("categories").insert({ user_id: pengguna.id, name, transaction_type }).select().single();
+  if (hasil.error) return beriPesan("Kategori gagal ditambahkan: " + hasil.error.message, true);
+  $("#form-kategori").reset();
+  await muatKategori();
+  tampilkanKategori("pemasukan");
+  beriPesan("Kategori berhasil ditambahkan.");
+}
+async function ubahKategori(id) {
+  const item = semuaKategori.find((kategoriItem) => kategoriItem.id === id);
+  if (!item) return;
+  const nama = prompt("Masukkan nama kategori baru:", item.name);
+  if (nama === null) return;
+  const name = nama.trim();
+  if (!name) return beriPesan("Nama kategori tidak boleh kosong.", true);
+  const hasil = await db.from("categories").update({ name }).eq("id", id);
+  if (hasil.error) return beriPesan("Kategori gagal diubah: " + hasil.error.message, true);
+  if (item.name !== name) {
+    const ubahRiwayat = await db.from("transactions").update({ category: name }).eq("user_id", pengguna.id).eq("transaction_type", item.transaction_type).eq("category", item.name);
+    if (ubahRiwayat.error) return beriPesan("Nama kategori berubah, tetapi riwayat lama gagal disesuaikan: " + ubahRiwayat.error.message, true);
+  }
+  await muatKategori();
+  await muatSemuaData();
+  beriPesan("Nama kategori berhasil diperbarui.");
+}
+async function hapusKategori(id) {
+  const item = semuaKategori.find((kategoriItem) => kategoriItem.id === id);
+  if (!item) return;
+  if (!item.is_active) {
+    const aktifkan = await db.from("categories").update({ is_active: true }).eq("id", id);
+    if (aktifkan.error) return beriPesan("Kategori gagal diaktifkan: " + aktifkan.error.message, true);
+    await muatKategori();
+    return beriPesan("Kategori diaktifkan kembali.");
+  }
+  if (!confirm(`Hapus kategori "${item.name}" dari pilihan transaksi?`)) return;
+  const dipakai = await db.from("transactions").select("id", { count: "exact", head: true }).eq("user_id", pengguna.id).eq("transaction_type", item.transaction_type).eq("category", item.name);
+  if (dipakai.error) return beriPesan("Gagal memeriksa penggunaan kategori: " + dipakai.error.message, true);
+  const hasil = dipakai.count > 0
+    ? await db.from("categories").update({ is_active: false }).eq("id", id)
+    : await db.from("categories").delete().eq("id", id);
+  if (hasil.error) return beriPesan("Kategori gagal dihapus: " + hasil.error.message, true);
+  await muatKategori();
+  tampilkanKategori("pemasukan");
+  beriPesan(dipakai.count > 0 ? "Kategori dinonaktifkan. Riwayat transaksi tetap tersimpan." : "Kategori berhasil dihapus.");
 }
 function bukaHalaman(nama) {
   document.querySelectorAll(".nav-item").forEach((tombol) => tombol.classList.toggle("aktif", tombol.dataset.halaman === nama));
-  ["ringkasan", "transaksi", "tabungan"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
-  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan" })[nama];
+  ["ringkasan", "transaksi", "tabungan", "kategori"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
+  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan", kategori: "Kelola kategori" })[nama];
   if (nama === "transaksi") gambarDaftarTransaksi();
   if (nama === "tabungan") gambarTarget();
+  if (nama === "kategori") gambarKelolaKategori();
 }
 function tampilkanAplikasi(akun) {
   pengguna = akun;
@@ -53,6 +139,7 @@ function tampilkanMasuk() {
   $("#layar-masuk").classList.remove("tersembunyi");
 }
 async function muatSemuaData() {
+  try { await muatKategori(); } catch (error) { return beriPesan("Gagal memuat kategori: " + error.message, true); }
   const [hasilTransaksi, hasilTarget] = await Promise.all([
     db.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
     db.from("savings_goals").select("*").order("created_at", { ascending: false })
@@ -235,16 +322,21 @@ $("#tambah-target").addEventListener("click", () => bukaDialogTarget());
 $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
 document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.addEventListener("change", () => tampilkanKategori(radio.value)));
+$("#form-kategori").addEventListener("submit", tambahKategori);
 ["cari-transaksi", "filter-jenis", "filter-bulan"].forEach((id) => $("#" + id).addEventListener("input", gambarDaftarTransaksi));
 document.body.addEventListener("click", (event) => {
   const ubah = event.target.closest("[data-ubah]");
   const hapus = event.target.closest("[data-hapus]");
   const ubahTarget = event.target.closest("[data-ubah-target]");
   const hapusTarget = event.target.closest("[data-hapus-target]");
+  const ubahKat = event.target.closest("[data-ubah-kategori]");
+  const hapusKat = event.target.closest("[data-hapus-kategori]");
   if (ubah) bukaDialogTransaksi(transaksi.find((item) => item.id === ubah.dataset.ubah));
   if (hapus) hapusTransaksi(hapus.dataset.hapus);
   if (ubahTarget) bukaDialogTarget(targetTabungan.find((item) => item.id === ubahTarget.dataset.ubahTarget));
   if (hapusTarget) hapusTarget(hapusTarget.dataset.hapusTarget);
+  if (ubahKat) ubahKategori(ubahKat.dataset.ubahKategori);
+  if (hapusKat) hapusKategori(hapusKat.dataset.hapusKategori);
 });
 document.querySelectorAll("[data-tutup]").forEach((tombol) => tombol.addEventListener("click", () => $("#" + tombol.dataset.tutup).close()));
 
