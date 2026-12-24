@@ -350,6 +350,14 @@ function dataPeriodeLaporan() {
 }
 function gambarLaporan() {
   const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value, data=dataPeriodeLaporan();
+  const awalPeriode = mode === "bulanan" ? periode + "-01" : periode + "-01-01";
+  const saldoSebelumnya = Number(pengaturanKeuangan.opening_balance || 0) +
+    transaksi.filter(item => item.transaction_date > pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
+      .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
+  $("#laporan-saldo-awal").textContent = formatRupiah(saldoSebelumnya);
+  const tanggalSebelumnya = new Date(awalPeriode + "T00:00:00");
+  tanggalSebelumnya.setDate(0);
+  $("#laporan-keterangan-saldo-awal").textContent = "Saldo akhir " + tanggalSebelumnya.toLocaleDateString("id-ID",{month:"long",year:"numeric"});
   const masuk=data.filter(x=>x.transaction_type==="pemasukan").reduce((a,b)=>a+Number(b.amount),0);
   const keluar=data.filter(x=>x.transaction_type==="pengeluaran").reduce((a,b)=>a+Number(b.amount),0);
   $("#laporan-pemasukan").textContent=formatRupiah(masuk); $("#laporan-pengeluaran").textContent=formatRupiah(keluar);
