@@ -325,3 +325,15 @@ input::placeholder,textarea::placeholder{color:#71809b}
 #dialog-saldo-awal input{width:100%;height:42px;border:1px solid #2a3550;border-radius:9px;padding:0 12px;background:#0c1324;color:#eef3ff}
 #dialog-saldo-awal .catatan-kategori{font-size:10px;line-height:1.6;margin:12px 0}
 @media(max-width:520px){.saldo-atas{align-items:flex-start;gap:10px}.tombol-saldo-awal{font-size:9px;padding:6px 8px}}
+
+/* Saldo akhir periode sebelumnya pada laporan */
+.kartu-saldo-bawaan-laporan{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  margin:0 0 14px;padding:16px 18px;border:1px solid #286b60;border-radius:13px;
+  background:linear-gradient(110deg,#102b35,#123e3b 70%,#0d6254);
+}
+.kartu-saldo-bawaan-laporan>div:first-child{display:flex;flex-direction:column;gap:6px}
+.kartu-saldo-bawaan-laporan small{font-size:11px;color:#b8d7d1}
+.kartu-saldo-bawaan-laporan strong{font:800 22px Manrope,sans-serif;color:#effffb}
+.kartu-saldo-bawaan-laporan span{font-size:10px;color:#a5c9c1}
+.ikon-saldo-bawaan{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#ffffff16;color:#5de2bd;font-size:22px}
