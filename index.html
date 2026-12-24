@@ -1,120 +1,153 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Wedding of Haris & Sugi</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10251f">
+  <meta name="description" content="Catat, pantau, dan kelola keuangan pribadi dengan mudah.">
+  <title>Finance Report — Catatan Keuangan Pribadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="script.js" defer></script>
 </head>
-<body class="locked">
-<div id="cinemaIntro" class="cinema-intro" aria-hidden="true"><div class="cinema-logo"><span>H</span><i>&</i><span>S</span><small>A love story begins</small></div></div>
-<canvas id="sparkles"></canvas><div id="petals"></div><div class="light-beam"></div>
+<body>
+  <div id="pemberitahuan" class="pemberitahuan" role="status"></div>
 
-<section id="cover" class="cover">
-  <div class="cover-bg"></div><div class="shade"></div>
-  <div class="cover-box">
-    <p class="upper">The Wedding Of</p>
-    <h1>Haris <b>&</b> Sugi</h1>
-    <p>Sabtu, 26 Juli 2026</p>
-    <div class="guest">Kepada Yth.<br><strong id="guestName">Bapak/Ibu/Saudara/i</strong></div>
-    <div id="envelope" class="envelope">
-      <div class="back"></div><div class="letter">With Love<strong>H & S</strong></div>
-      <div class="left"></div><div class="right"></div><div class="bottom"></div>
-      <div class="flap"></div><div class="seal">H&S</div>
-    </div>
-    <button id="openBtn" class="btn">💌 Buka Undangan</button>
+  <main id="layar-masuk" class="layar-masuk">
+    <section class="kartu-masuk">
+      <div class="logo-besar">FR<span>•</span></div>
+      <p class="label-atas">RUANG KEUANGAN PRIBADI</p>
+      <h1 id="judul-masuk">Selamat datang kembali</h1>
+      <p class="teks-redup">Kelola uang dengan lebih sadar, rapi, dan terarah.</p>
+      <form id="form-masuk" class="form-masuk">
+        <label for="email">Alamat surel</label>
+        <input id="email" type="email" autocomplete="email" placeholder="nama@email.com" required>
+        <label for="kata-sandi">Kata sandi</label>
+        <input id="kata-sandi" type="password" autocomplete="current-password" minlength="6" placeholder="Minimal 6 karakter" required>
+        <button id="tombol-masuk" class="tombol utama lebar" type="submit">Masuk</button>
+      </form>
+      <p id="pesan-masuk" class="pesan-form"></p>
+      <p class="alih-masuk"><span id="teks-alih">Belum memiliki akun?</span> <button id="alih-mode" class="tombol-teks" type="button">Buat akun</button></p>
+      <p class="catatan-privasi">Data keuangan hanya dapat dilihat oleh akun yang membuatnya.</p>
+    </section>
+  </main>
+
+  <div id="aplikasi" class="kerangka tersembunyi">
+    <aside class="sisi">
+      <a class="merek" href="#" aria-label="Finance Report">
+        <span class="logo-kecil">FR</span><span><b>Finance</b><small>CATATAN PRIBADI</small></span>
+      </a>
+      <div class="label-menu">MENU UTAMA</div>
+      <nav class="navigasi">
+        <button class="nav-item aktif" data-halaman="ringkasan"><span>▦</span> Ringkasan</button>
+        <button class="nav-item" data-halaman="transaksi"><span>↕</span> Transaksi</button>
+        <button class="nav-item" data-halaman="tabungan"><span>◎</span> Target tabungan</button>
+      </nav>
+      <div class="kartu-sisi">
+        <div class="ikon-sisi">✦</div>
+        <b>Langkah kecil, hasil besar.</b>
+        <p>Kebiasaan mencatat hari ini membantu keputusan esok hari.</p>
+      </div>
+      <div class="akun-sisi">
+        <div class="avatar">P</div>
+        <div class="akun-info"><b id="email-pengguna">Pengguna</b><small>Akun pribadi</small></div>
+        <button id="tombol-keluar" class="ikon-tombol" title="Keluar" aria-label="Keluar">↗</button>
+      </div>
+    </aside>
+
+    <main class="isi">
+      <header class="kepala">
+        <div><p class="label-atas" id="tanggal-hari-ini"></p><h1 id="judul-halaman">Ringkasan keuangan</h1></div>
+        <button id="tambah-cepat" class="tombol utama"><span>＋</span> Catat transaksi</button>
+      </header>
+
+      <section id="halaman-ringkasan" class="halaman">
+        <div class="kartu-saldo">
+          <div class="saldo-atas"><span>Saldo bersih bulan ini</span><span class="titik-status">● Data tersimpan</span></div>
+          <div class="angka-saldo" id="saldo-bulan">Rp0</div>
+          <div class="saldo-bawah"><span id="label-periode"></span><span id="jumlah-transaksi">0 transaksi</span></div>
+          <div class="hiasan-saldo">Rp</div>
+        </div>
+        <div class="kisi-ringkasan">
+          <article class="kartu-stat">
+            <div class="stat-judul"><span class="ikon-stat masuk">↙</span><span>Pemasukan</span></div>
+            <strong id="total-pemasukan">Rp0</strong><small>Bulan ini</small>
+          </article>
+          <article class="kartu-stat">
+            <div class="stat-judul"><span class="ikon-stat keluar">↗</span><span>Pengeluaran</span></div>
+            <strong id="total-pengeluaran">Rp0</strong><small>Bulan ini</small>
+          </article>
+          <article class="kartu-stat">
+            <div class="stat-judul"><span class="ikon-stat tabung">◎</span><span>Total tabungan</span></div>
+            <strong id="total-tabungan">Rp0</strong><small>Akumulasi target</small>
+          </article>
+        </div>
+        <div class="kisi-konten">
+          <section class="panel panel-grafik">
+            <div class="judul-panel"><div><h2>Arus keuangan</h2><p>Perbandingan pemasukan dan pengeluaran</p></div><span class="label-kecil">6 bulan terakhir</span></div>
+            <div id="grafik-batang" class="grafik-batang"></div>
+            <div class="legenda"><span><i class="bulat masuk"></i> Pemasukan</span><span><i class="bulat keluar"></i> Pengeluaran</span></div>
+          </section>
+          <section class="panel">
+            <div class="judul-panel"><div><h2>Pengeluaran terbesar</h2><p>Kategori bulan ini</p></div></div>
+            <div id="kategori-terbesar" class="daftar-kategori"><p class="kosong">Belum ada data pengeluaran.</p></div>
+          </section>
+        </div>
+        <section class="panel panel-riwayat">
+          <div class="judul-panel"><div><h2>Transaksi terbaru</h2><p>Catatan keuangan terakhir</p></div><button class="tombol-teks" data-buka="transaksi">Lihat semua →</button></div>
+          <div id="transaksi-terbaru" class="tabel-bungkus"></div>
+        </section>
+      </section>
+
+      <section id="halaman-transaksi" class="halaman tersembunyi">
+        <section class="panel">
+          <div class="judul-panel"><div><h2>Daftar transaksi</h2><p>Semua pemasukan dan pengeluaranmu</p></div><button id="tambah-transaksi" class="tombol utama">＋ Tambah transaksi</button></div>
+          <div class="alat-daftar">
+            <input id="cari-transaksi" type="search" placeholder="Cari keterangan atau kategori…">
+            <select id="filter-jenis"><option value="">Semua jenis</option><option value="pemasukan">Pemasukan</option><option value="pengeluaran">Pengeluaran</option></select>
+            <input id="filter-bulan" type="month" aria-label="Pilih bulan">
+          </div>
+          <div id="daftar-transaksi" class="tabel-bungkus"></div>
+        </section>
+      </section>
+
+      <section id="halaman-tabungan" class="halaman tersembunyi">
+        <section class="panel">
+          <div class="judul-panel"><div><h2>Target tabungan</h2><p>Tentukan tujuan dan pantau perkembangannya</p></div><button id="tambah-target" class="tombol utama">＋ Buat target</button></div>
+          <div id="daftar-target" class="kisi-target"><p class="kosong">Belum ada target tabungan. Buat target pertamamu.</p></div>
+        </section>
+      </section>
+    </main>
   </div>
-</section>
 
-<audio id="music" loop><source src="assets/music.mp3" type="audio/mpeg"></audio>
-<button id="musicBtn" class="music">🎵</button>
+  <dialog id="dialog-transaksi" class="dialog">
+    <form id="form-transaksi" method="dialog">
+      <div class="dialog-kepala"><div><p class="label-atas">CATAT KEUANGAN</p><h2 id="judul-dialog-transaksi">Tambah transaksi</h2></div><button type="button" class="tutup-dialog" data-tutup="dialog-transaksi">×</button></div>
+      <input id="id-transaksi" type="hidden">
+      <div class="pilihan-jenis"><label><input type="radio" name="jenis" value="pemasukan" checked><span>↙ Pemasukan</span></label><label><input type="radio" name="jenis" value="pengeluaran"><span>↗ Pengeluaran</span></label></div>
+      <label for="nominal">Nominal (Rupiah)</label><input id="nominal" type="number" min="1" step="1" placeholder="Contoh: 150000" required>
+      <div class="dua-kolom">
+        <div><label for="kategori">Kategori</label><select id="kategori" required></select></div>
+        <div><label for="tanggal-transaksi">Tanggal</label><input id="tanggal-transaksi" type="date" required></div>
+      </div>
+      <label for="keterangan">Keterangan</label><input id="keterangan" type="text" maxlength="120" placeholder="Contoh: Belanja kebutuhan rumah">
+      <label for="metode">Metode pembayaran</label><select id="metode"><option>Tunai</option><option>Transfer bank</option><option>Dompet digital</option><option>Kartu debit</option><option>Lainnya</option></select>
+      <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-transaksi">Batal</button><button id="simpan-transaksi" class="tombol utama" type="submit">Simpan transaksi</button></div>
+    </form>
+  </dialog>
 
-<main>
-<section class="hero" id="home">
-  <div class="hero-bg" aria-hidden="true"></div>
-  <div class="hero-vignette" aria-hidden="true"></div>
-  <div class="hero-content">
-    <p class="upper hero-kicker">We Are Getting Married</p>
-    <h2><span>Haris</span><b>&</b><span>Sugi</span></h2>
-    <div class="hero-divider"><i></i><em>♥</em><i></i></div>
-    <p class="hero-date">Sabtu, 26 Juli 2026</p>
-    <a class="scroll-cue" href="#couple"><span>Scroll to discover</span><i></i></a>
-  </div>
-</section>
-
-<section id="couple" class="section">
-  <p class="intro reveal">Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan pernikahan kami.</p>
-  <div class="couple">
-    <article class="card reveal"><img src="assets/images/pria.jpg" alt="Mempelai pria"><h3>Haris</h3><p>Putra pertama dari</p><strong>Bapak Aldi & Ibu Mia</strong></article>
-    <div class="and reveal">&</div>
-    <article class="card reveal"><img src="assets/images/wanita.jpg" alt="Mempelai wanita"><h3>Sugi</h3><p>Putri pertama dari</p><strong>Bapak David & Ibu Mulia</strong></article>
-  </div>
-</section>
-
-<section class="section story">
-  <header class="title reveal"><p>Our Journey</p><h2>Love Story</h2></header>
-  <div class="timeline">
-    <article class="reveal"><span>2025</span><div><h3>Pertama Bertemu</h3><p>Bertemu di sebuah KTV .</p></div></article>
-    <article class="reveal"><span>2025</span><div><h3>Mulai Bersama</h3><p>Karena sering ketemu jadi muncul rasa lebih dalam.</p></div></article>
-    <article class="reveal"><span>2026</span><div><h3>Menuju Pernikahan</h3><p>Dengan restu keluarga, kami melangkah menuju pernikahan.</p></div></article>
-  </div>
-</section>
-
-<section class="section date">
-  <header class="title reveal"><p>Save The Date</p><h2>Hari Bahagia</h2></header>
-  <div id="countdown" class="countdown reveal">
-    <div><strong id="days">00</strong><small>Hari</small></div><div><strong id="hours">00</strong><small>Jam</small></div>
-    <div><strong id="minutes">00</strong><small>Menit</small></div><div><strong id="seconds">00</strong><small>Detik</small></div>
-  </div>
-  <div class="events">
-    <article class="reveal"><h3>💍 Akad Nikah</h3><p>Jumat, 25 Juli 2026</p><p>08.00 WIB – Selesai</p><p>Masjid Agung Medan</p></article>
-    <article class="reveal"><h3>🥂 Resepsi</h3><p>Sabtu, 26 Juli 2026</p><p>11.00 WIB – Selesai</p><p>Hotel JW Marriott</p></article>
-  </div>
-  <a class="btn reveal" href="https://maps.google.com" target="_blank">📍 Buka Google Maps</a>
-</section>
-
-<section class="section gallery">
-  <header class="title reveal"><p>Sweet Memories</p><h2>Our Gallery</h2></header>
-  <div id="slider" class="slider reveal">
-    <button class="nav prev">‹</button>
-    <img class="slide active" src="assets/images/foto1.jpg" alt="Galeri 1">
-    <img class="slide" src="assets/images/foto2.jpg" alt="Galeri 2">
-    <img class="slide" src="assets/images/foto3.jpg" alt="Galeri 3">
-    <img class="slide" src="assets/images/foto4.jpg" alt="Galeri 4">
-    <button class="nav next">›</button><button id="fullBtn" class="full">⛶ Fullscreen</button>
-  </div><div id="dots" class="dots"></div>
-</section>
-
-<section class="section quote"><div class="quote-box reveal">“<p>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri supaya kamu merasa tenteram kepadanya.</p><strong>QS. Ar-Rum: 21</strong></div></section>
-
-<section class="section gift">
-  <header class="title reveal"><p>Tanda Kasih</p><h2>Wedding Gift</h2></header>
-  <div class="banks">
-    <article class="reveal"><p>Bank JAGO</p><strong id="rek1">109421503112</strong><span>a.n. Aldisyah</span><button data-copy="rek1">Salin Rekening</button></article>
-    <article class="reveal"><p>Bank SEABANK</p><strong id="rek2">0987654321</strong><span>a.n. Haris</span><button data-copy="rek2">Salin Rekening</button></article>
-  </div>
-</section>
-
-<section class="section rsvp">
-  <header class="title reveal"><p>Konfirmasi Kehadiran</p><h2>RSVP & Ucapan</h2></header>
-  <form id="rsvpForm" class="form reveal">
-    <input id="name" placeholder="Nama" required>
-    <select id="attendance" required><option value="">Pilih kehadiran</option><option>Hadir</option><option>Tidak Hadir</option></select>
-    <input id="count" type="number" min="1" max="10" value="1">
-    <textarea id="message" rows="4" placeholder="Tuliskan ucapan..." required></textarea>
-    <button class="btn">Kirim Ucapan 💌</button>
-  </form>
-  <small class="note">Versi ini menyimpan ucapan hanya di browser masing-masing.</small>
-  <div id="guestbook" class="guestbook reveal"></div>
-</section>
-
-<section class="closing"><div class="reveal"><p>Merupakan kehormatan bagi kami apabila Anda berkenan hadir.</p><h2>Terima Kasih</h2><h3>Haris & Sugi</h3><button id="partyBtn" class="btn">🎆 Rayakan Bersama</button></div></section>
-</main>
-
-<div id="lightbox" class="lightbox" aria-hidden="true"><button class="lightbox-close" aria-label="Tutup">×</button><button class="lightbox-nav lightbox-prev" aria-label="Sebelumnya">‹</button><img id="lightboxImg" alt="Foto galeri fullscreen"><button class="lightbox-nav lightbox-next" aria-label="Berikutnya">›</button><div id="lightboxCounter" class="lightbox-counter"></div></div>
-<div id="toast" class="toast">Berhasil</div><div id="confetti"></div>
-<script src="script.js"></script>
-</body></html>
+  <dialog id="dialog-target" class="dialog">
+    <form id="form-target" method="dialog">
+      <div class="dialog-kepala"><div><p class="label-atas">RENCANA MASA DEPAN</p><h2 id="judul-dialog-target">Buat target tabungan</h2></div><button type="button" class="tutup-dialog" data-tutup="dialog-target">×</button></div>
+      <input id="id-target" type="hidden">
+      <label for="nama-target">Nama target</label><input id="nama-target" type="text" maxlength="80" placeholder="Contoh: Dana darurat" required>
+      <div class="dua-kolom"><div><label for="nominal-target">Target (Rp)</label><input id="nominal-target" type="number" min="1" step="1" required></div><div><label for="terkumpul-target">Sudah terkumpul (Rp)</label><input id="terkumpul-target" type="number" min="0" step="1" value="0" required></div></div>
+      <label for="batas-target">Batas waktu (opsional)</label><input id="batas-target" type="date">
+      <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-target">Batal</button><button class="tombol utama" type="submit">Simpan target</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
