@@ -63,9 +63,9 @@
 
       <section id="halaman-ringkasan" class="halaman">
         <div class="kartu-saldo">
-          <div class="saldo-atas"><span>Saldo bersih bulan ini</span><span class="titik-status">● Data tersimpan</span></div>
+          <div class="saldo-atas"><span>Saldo saat ini · seluruh rekening dan tunai</span><button type="button" id="atur-saldo-awal" class="tombol-saldo-awal">Atur saldo awal</button></div>
           <div class="angka-saldo" id="saldo-bulan">Rp0</div>
-          <div class="saldo-bawah"><span id="label-periode"></span><span id="jumlah-transaksi">0 transaksi</span></div>
+          <div class="saldo-bawah"><span id="label-periode">Saldo berjalan</span><span id="jumlah-transaksi">0 transaksi</span></div>
           <div class="hiasan-saldo">Rp</div>
         </div>
         <div class="kisi-ringkasan">
@@ -181,6 +181,19 @@
       <div class="dua-kolom"><div><label for="nominal-target">Target (Rp)</label><input id="nominal-target" type="number" min="1" step="1" required></div><div><label for="terkumpul-target">Sudah terkumpul (Rp)</label><input id="terkumpul-target" type="number" min="0" step="1" value="0" required></div></div>
       <label for="batas-target">Batas waktu (opsional)</label><input id="batas-target" type="date">
       <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-target">Batal</button><button class="tombol utama" type="submit">Simpan target</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-saldo-awal" class="dialog">
+    <form id="form-saldo-awal" method="dialog">
+      <div class="dialog-kepala"><div><p class="label-atas">PENGATURAN SALDO</p><h2>Saldo awal seluruh uang</h2></div><button type="button" class="tutup-dialog" data-tutup="dialog-saldo-awal">×</button></div>
+      <p class="teks-redup">Masukkan gabungan uang tunai, seluruh rekening bank, dan dompet digital yang kamu miliki pada tanggal mulai pencatatan.</p>
+      <label for="nominal-saldo-awal">Total saldo awal (Rp)</label>
+      <input id="nominal-saldo-awal" type="number" min="0" step="1" placeholder="Contoh: 25000000" required>
+      <label for="tanggal-saldo-awal">Tanggal saldo awal berlaku</label>
+      <input id="tanggal-saldo-awal" type="date" required>
+      <p class="catatan-kategori">Transaksi pada tanggal tersebut dan setelahnya akan ditambahkan atau dikurangi dari saldo awal. Transaksi sebelum tanggal tersebut tidak dihitung agar saldo tidak terhitung dua kali.</p>
+      <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-saldo-awal">Batal</button><button class="tombol utama" type="submit">Simpan saldo awal</button></div>
     </form>
   </dialog>
 </body>
