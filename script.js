@@ -91,7 +91,7 @@ function gambarRingkasan() {
 }
 function gambarGrafik() {
   const bulan = [];
-  for (let i = 5; i >= 0; i--) {
+  for (let i = 11; i >= 0; i--) {
     const tanggal = new Date();
     tanggal.setDate(1);
     tanggal.setMonth(tanggal.getMonth() - i);
