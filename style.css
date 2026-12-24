@@ -301,3 +301,17 @@ input::placeholder,textarea::placeholder{color:#71809b}
   .panel-donat .donat-grafik{width:140px;height:140px}
   .panel-donat .donat-kosong{width:140px;height:140px}
 }
+
+/* Warna nominal transaksi terbaru: pemasukan hijau, pengeluaran merah */
+.item-transaksi-terbaru .nominal.pemasukan,
+.tabel .nominal.pemasukan,
+.nominal.pemasukan{
+  color:#20d9a5!important;
+  font-weight:800;
+}
+.item-transaksi-terbaru .nominal.pengeluaran,
+.tabel .nominal.pengeluaran,
+.nominal.pengeluaran{
+  color:#fb7185!important;
+  font-weight:800;
+}
