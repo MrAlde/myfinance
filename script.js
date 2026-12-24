@@ -170,15 +170,62 @@ function gambarRingkasan() {
   $("#total-tabungan").textContent = formatRupiah(targetTabungan.reduce((jumlah, target) => jumlah + Number(target.current_amount), 0));
   $("#jumlah-transaksi").textContent = ringkasan.data.length + " transaksi";
   $("#label-periode").textContent = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-  const terbaru = transaksi.slice(0, 5);
-  $("#transaksi-terbaru").innerHTML = buatTabel(terbaru, false);
-  const pengeluaran = {};
-  ringkasan.data.filter((item) => item.transaction_type === "pengeluaran").forEach((item) => pengeluaran[item.category] = (pengeluaran[item.category] || 0) + Number(item.amount));
-  const urut = Object.entries(pengeluaran).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const maksimum = Math.max(...urut.map((item) => item[1]), 1);
-  $("#kategori-terbesar").innerHTML = urut.length ? urut.map(([nama, jumlah]) => `<div class="baris-kategori"><span>${aman(nama)}</span><strong>${formatRupiah(jumlah)}</strong><div class="jalur-kategori"><i style="width:${jumlah / maksimum * 100}%"></i></div></div>`).join("") : '<p class="kosong">Belum ada data pengeluaran.</p>';
+  gambarTransaksiTerbaru(transaksi.slice(0, 5));
+  gambarDonatPengeluaran(ringkasan.data.filter(item => item.transaction_type === "pengeluaran"));
+  gambarTargetRingkas();
   gambarGrafik();
 }
+
+function ikonKategori(nama, jenis) {
+  const n = String(nama || "").toLocaleLowerCase("id");
+  if (/makan|minum|restoran|dapur|grocer/.test(n)) return "🍽";
+  if (/transport|bensin|bbm|kendaraan|parkir|tol/.test(n)) return "🚗";
+  if (/belanja|pakaian|fashion/.test(n)) return "🛍";
+  if (/tagihan|listrik|air|internet|pulsa/.test(n)) return "🧾";
+  if (/rumah|tempat tinggal|sewa|properti/.test(n)) return "🏠";
+  if (/kesehatan|obat|dokter/.test(n)) return "💊";
+  if (/pendidikan|sekolah|kursus/.test(n)) return "📚";
+  if (/hiburan|musik|film|game/.test(n)) return "🎬";
+  if (/gaji|salary/.test(n)) return "💼";
+  if (/usaha|bisnis|freelance/.test(n)) return "💻";
+  if (/bonus|hadiah/.test(n)) return "🎁";
+  if (/investasi/.test(n)) return "📈";
+  return jenis === "pemasukan" ? "💰" : "📌";
+}
+function gambarDonatPengeluaran(data) {
+  const warna = ["#22d3a6","#4f9cf9","#a78bfa","#f6bd60","#fb7185","#38bdf8","#f97316","#84cc16"];
+  const total = data.reduce((sum,item) => sum + Number(item.amount), 0);
+  const grup = {};
+  data.forEach(item => grup[item.category] = (grup[item.category] || 0) + Number(item.amount));
+  const urut = Object.entries(grup).sort((a,b) => b[1] - a[1]);
+  const daftar = urut.slice(0,7);
+  if (urut.length > 7) daftar.push(["Lainnya", urut.slice(7).reduce((s,x) => s + x[1], 0)]);
+  if (!total) {
+    $("#grafik-donat").innerHTML = "<div class='donat-kosong'>Belum ada<br>pengeluaran</div>";
+    $("#legenda-donat").innerHTML = "<p class='kosong'>Catat pengeluaran untuk melihat komposisi kategori.</p>";
+    return;
+  }
+  let akumulasi = 0;
+  const segmen = daftar.map(([nama,nominal],i) => {
+    const awal = akumulasi;
+    akumulasi += nominal / total * 100;
+    return warna[i % warna.length] + " " + awal + "% " + akumulasi + "%";
+  });
+  $("#grafik-donat").innerHTML = "<div class='donat-grafik' style='background:conic-gradient(" + segmen.join(",") + ")'><div class='donat-tengah'><small>Total keluar</small><strong>" + formatRupiah(total) + "</strong><span>" + data.length + " transaksi</span></div></div>";
+  $("#legenda-donat").innerHTML = daftar.map(([nama,nominal],i) => "<div class='item-legenda-donat'><span><i style='background:" + warna[i % warna.length] + "'></i>" + aman(nama) + "</span><b>" + (nominal / total * 100).toFixed(1) + "% · " + formatRupiah(nominal) + "</b></div>").join("");
+}
+function gambarTransaksiTerbaru(data) {
+  $("#transaksi-terbaru").innerHTML = data.length ? data.map(item =>
+    "<article class='item-transaksi-terbaru'><span class='ikon-terbaru " + item.transaction_type + "'>" + ikonKategori(item.category,item.transaction_type) + "</span><span class='detail-terbaru'><b>" + aman(item.description || item.category) + "</b><small>" + aman(item.category) + " · " + formatTanggal(item.transaction_date) + "</small></span><strong class='nominal " + item.transaction_type + "'>" + (item.transaction_type === "pemasukan" ? "+" : "−") + formatRupiah(item.amount) + "</strong></article>"
+  ).join("") : "<p class='kosong'>Belum ada transaksi yang tercatat.</p>";
+}
+function gambarTargetRingkas() {
+  $("#target-ringkas").innerHTML = targetTabungan.length ? targetTabungan.slice(0,4).map(target => {
+    const persen = Math.min(100, Number(target.current_amount) / Number(target.target_amount) * 100);
+    return "<article class='target-ringkas-item'><div class='target-ringkas-atas'><b>🎯 " + aman(target.name) + "</b><strong>" + formatRupiah(target.current_amount) + " <small>/ " + formatRupiah(target.target_amount) + "</small></strong></div><div class='jalur-target'><i style='width:" + persen + "%'></i></div><div class='target-ringkas-bawah'><span>" + persen.toFixed(0) + "% tercapai</span><span>" + (target.target_date ? "Batas " + formatTanggal(target.target_date) : "Tanpa batas waktu") + "</span></div></article>";
+  }).join("") : "<p class='kosong'>Belum ada target tabungan. Buat tujuan pertamamu.</p>";
+}
+
 function gambarGrafik() {
   const bulan = [];
   for (let i = 11; i >= 0; i--) {
