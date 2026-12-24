@@ -382,11 +382,27 @@ async function simpanTarget(event) {
   await muatSemuaData();
 }
 async function hapusTarget(id) {
-  if (!confirm("Hapus target tabungan ini?")) return;
-  const hasil = await db.from("savings_goals").delete().eq("id", id);
-  if (hasil.error) return beriPesan("Target gagal dihapus: " + hasil.error.message, true);
-  beriPesan("Target berhasil dihapus.");
-  await muatSemuaData();
+  const target = targetTabungan.find((item) => item.id === id);
+  if (!target) return beriPesan("Target tidak ditemukan. Muat ulang halaman lalu coba lagi.", true);
+  if (!confirm("Hapus target " + target.name + "? Tindakan ini tidak dapat dibatalkan.")) return;
+  const tombol = Array.from(document.querySelectorAll("[data-hapus-target]")).find((item) => item.dataset.hapusTarget === id);
+  if (tombol) { tombol.disabled = true; tombol.textContent = "Menghapus…"; }
+  try {
+    const hasil = await db.from("savings_goals").delete().eq("id", id).eq("user_id", pengguna.id).select("id");
+    if (hasil.error) {
+      if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
+      return beriPesan("Target gagal dihapus: " + hasil.error.message, true);
+    }
+    if (!hasil.data || hasil.data.length === 0) {
+      if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
+      return beriPesan("Tidak ada target yang terhapus. Periksa izin database atau kepemilikan data.", true);
+    }
+    await muatSemuaData();
+    beriPesan("Target berhasil dihapus.");
+  } catch (error) {
+    if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
+    beriPesan("Terjadi kesalahan saat menghapus target: " + (error.message || error), true);
+  }
 }
 
 $("#form-masuk").addEventListener("submit", async (event) => {
