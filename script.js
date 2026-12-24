@@ -70,17 +70,56 @@ function gambarKelolaKategori() {
 }
 async function tambahKategori(event) {
   event.preventDefault();
+  const form = $("#form-kategori");
+  const tombol = form.querySelector('button[type="submit"]');
   const name = $("#nama-kategori").value.trim();
   const transaction_type = $("#jenis-kategori").value;
-  if (!name) return;
-  const duplikat = semuaKategori.some((item) => item.transaction_type === transaction_type && item.name.toLocaleLowerCase("id") === name.toLocaleLowerCase("id"));
+  if (!name) return beriPesan("Masukkan nama kategori terlebih dahulu.", true);
+  if (name.length > 40) return beriPesan("Nama kategori maksimal 40 karakter.", true);
+  const duplikat = semuaKategori.some((item) =>
+    item.transaction_type === transaction_type &&
+    item.name.toLocaleLowerCase("id") === name.toLocaleLowerCase("id")
+  );
   if (duplikat) return beriPesan("Kategori dengan nama itu sudah ada.", true);
-  const hasil = await db.from("categories").insert({ user_id: pengguna.id, name, transaction_type }).select().single();
-  if (hasil.error) return beriPesan("Kategori gagal ditambahkan: " + hasil.error.message, true);
-  $("#form-kategori").reset();
-  await muatKategori();
-  tampilkanKategori("pemasukan");
-  beriPesan("Kategori berhasil ditambahkan.");
+
+  tombol.disabled = true;
+  tombol.textContent = "Memeriksa sesi…";
+  try {
+    let sesiHasil = await db.auth.getSession();
+    if (sesiHasil.error) throw sesiHasil.error;
+    let sesi = sesiHasil.data.session;
+    if (!sesi) {
+      const refresh = await db.auth.refreshSession();
+      if (refresh.error || !refresh.data.session) {
+        throw new Error("Sesi masuk sudah berakhir. Silakan masuk kembali, lalu ulangi penambahan kategori.");
+      }
+      sesi = refresh.data.session;
+    }
+    pengguna = sesi.user;
+    tombol.textContent = "Menyimpan…";
+    const hasil = await db.from("categories")
+      .insert({ user_id: sesi.user.id, name, transaction_type })
+      .select("id,name,transaction_type,is_active,created_at")
+      .single();
+    if (hasil.error) {
+      if (hasil.error.code === "23505") throw new Error("Kategori dengan nama itu sudah ada.");
+      if (hasil.error.code === "42501" || hasil.error.code === "PGRST301") {
+        throw new Error("Sesi atau izin penyimpanan kategori ditolak. Muat ulang halaman dan masuk kembali. Detail: " + hasil.error.message);
+      }
+      throw new Error("Kategori gagal ditambahkan: " + hasil.error.message);
+    }
+    semuaKategori = [...semuaKategori, hasil.data];
+    kategori[transaction_type] = [...kategori[transaction_type], hasil.data.name];
+    gambarKelolaKategori();
+    form.reset();
+    tampilkanKategori(transaction_type);
+    beriPesan("Kategori berhasil ditambahkan.");
+  } catch (error) {
+    beriPesan(error.message || "Terjadi kesalahan saat menambahkan kategori.", true);
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = "＋ Tambah kategori";
+  }
 }
 async function ubahKategori(id) {
   const item = semuaKategori.find((kategoriItem) => kategoriItem.id === id);
