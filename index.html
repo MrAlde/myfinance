@@ -46,6 +46,7 @@
         <button class="nav-item" data-halaman="transaksi"><span>↕</span> Transaksi</button>
         <button class="nav-item" data-halaman="tabungan"><span>◎</span> Target tabungan</button>
         <button class="nav-item" data-halaman="kategori"><span>☷</span> Kelola kategori</button>
+        <button class="nav-item" data-halaman="laporan"><span>▤</span> Laporan</button>
       </nav>
       <div class="kartu-sisi">
         <div class="ikon-sisi">✦</div>
@@ -122,7 +123,34 @@
         </section>
       </section>
 
-      <section id="halaman-kategori" class="halaman tersembunyi">
+      <section id="halaman-laporan" class="halaman tersembunyi">
+        <section class="panel">
+          <div class="judul-panel"><div><h2>Laporan keuangan</h2><p>Telusuri setiap angka sampai ke transaksi sumbernya.</p></div></div>
+          <div class="kontrol-laporan">
+            <div><label for="jenis-laporan">Periode laporan</label><select id="jenis-laporan"><option value="bulanan">Bulanan</option><option value="tahunan">Tahunan</option></select></div>
+            <div id="pilih-periode-bulan"><label for="periode-bulan">Pilih bulan</label><input id="periode-bulan" type="month"></div>
+            <div id="pilih-periode-tahun" class="tersembunyi"><label for="periode-tahun">Pilih tahun</label><select id="periode-tahun"></select></div>
+          </div>
+          <div class="kisi-laporan">
+            <button class="kartu-laporan masuk" type="button" data-filter-laporan="pemasukan"><small>Total pemasukan</small><strong id="laporan-pemasukan">Rp0</strong><span>Lihat transaksi pemasukan →</span></button>
+            <button class="kartu-laporan keluar" type="button" data-filter-laporan="pengeluaran"><small>Total pengeluaran</small><strong id="laporan-pengeluaran">Rp0</strong><span>Lihat transaksi pengeluaran →</span></button>
+            <article class="kartu-laporan saldo"><small>Selisih bersih</small><strong id="laporan-saldo">Rp0</strong><span id="laporan-jumlah">0 transaksi</span></article>
+          </div>
+          <div class="judul-panel subjudul-laporan"><div><h3>Rincian per kategori</h3><p>Jumlah transaksi dan total nominal setiap kategori.</p></div></div>
+          <div id="rincian-kategori-laporan" class="tabel-bungkus"></div>
+          <div class="judul-panel subjudul-laporan"><div><h3>Daftar transaksi</h3><p id="keterangan-periode-laporan">Semua transaksi pada periode terpilih.</p></div><button type="button" class="tombol sekunder" id="reset-filter-laporan">Tampilkan semua</button></div>
+          <div id="daftar-transaksi-laporan" class="tabel-bungkus"></div>
+          <div id="ringkasan-tahunan" class="tabel-bungkus tersembunyi"></div>
+        </section>
+        <section class="panel panel-catatan-bulanan">
+          <div class="judul-panel"><div><h2>Catatan khusus bulanan</h2><p>Simpan evaluasi, kejadian penting, dan rencana keuangan setiap bulan.</p></div></div>
+          <div class="kontrol-catatan"><label for="bulan-catatan">Bulan catatan</label><input id="bulan-catatan" type="month"></div>
+          <textarea id="isi-catatan-bulanan" rows="7" maxlength="10000" placeholder="Contoh: Evaluasi pengeluaran bulan ini dan rencana keuangan bulan depan..."></textarea>
+          <div class="aksi-catatan"><small id="status-catatan">Catatan belum dimuat.</small><button type="button" id="simpan-catatan" class="tombol utama">Simpan catatan</button></div>
+        </section>
+      </section>
+
+<section id="halaman-kategori" class="halaman tersembunyi">
         <section class="panel">
           <div class="judul-panel"><div><h2>Kelola kategori</h2><p>Tambah, ubah nama, atau hapus kategori pemasukan dan pengeluaran.</p></div></div>
           <form id="form-kategori" class="form-kategori">
