@@ -276,7 +276,7 @@ function gambarGrafik() {
 }
 function buatTabel(data, denganAksi = true) {
   if (!data.length) return '<p class="kosong">Belum ada transaksi yang tercatat.</p>';
-  return `<table class="tabel"><thead><tr><th>TRANSAKSI</th><th>TANGGAL</th><th>METODE</th><th>NOMINAL</th>${denganAksi ? "<th>AKSI</th>" : ""}</tr></thead><tbody>${data.map((item) => `<tr><td><div class="jenis-transaksi"><span class="ikon-transaksi ${item.transaction_type}">${item.transaction_type === "pemasukan" ? "↙" : "↗"}</span><span class="nama-transaksi"><b>${aman(item.description || item.category)}</b><small>${aman(item.category)}</small></span></div></td><td>${formatTanggal(item.transaction_date)}</td><td>${aman(item.payment_method)}</td><td class="nominal ${item.transaction_type}">${item.transaction_type === "pemasukan" ? "+" : "−"} ${formatRupiah(item.amount)}</td>${denganAksi ? `<td><div class="aksi-baris"><button data-ubah="${item.id}">Ubah</button><button data-hapus="${item.id}">Hapus</button></div></td>` : ""}</tr>`).join("")}</tbody></table>`;
+  return `<table class="tabel"><thead><tr><th>TRANSAKSI</th><th>TANGGAL</th><th>NOMINAL</th>${denganAksi ? "<th>AKSI</th>" : ""}</tr></thead><tbody>${data.map((item) => `<tr><td><div class="jenis-transaksi"><span class="ikon-transaksi ${item.transaction_type}">${item.transaction_type === "pemasukan" ? "↙" : "↗"}</span><span class="nama-transaksi"><b>${aman(item.description || item.category)}</b><small>${aman(item.category)}</small></span></div></td><td>${formatTanggal(item.transaction_date)}</td><td class="nominal ${item.transaction_type}">${item.transaction_type === "pemasukan" ? "+" : "−"} ${formatRupiah(item.amount)}</td>${denganAksi ? `<td><div class="aksi-baris"><button data-ubah="${item.id}">Ubah</button><button data-hapus="${item.id}">Hapus</button></div></td>` : ""}</tr>`).join("")}</tbody></table>`;
 }
 function gambarDaftarTransaksi() {
   const cari = ($("#cari-transaksi")?.value || "").toLocaleLowerCase("id");
@@ -304,7 +304,6 @@ function bukaDialogTransaksi(item = null) {
   $("#nominal").value = item?.amount || "";
   $("#tanggal-transaksi").value = item?.transaction_date || tanggalIni();
   $("#keterangan").value = item?.description || "";
-  $("#metode").value = item?.payment_method || "Tunai";
   $("#dialog-transaksi").showModal();
 }
 async function simpanTransaksi(event) {
@@ -316,8 +315,7 @@ async function simpanTransaksi(event) {
     amount: Number($("#nominal").value),
     category: $("#kategori").value,
     transaction_date: $("#tanggal-transaksi").value,
-    description: $("#keterangan").value.trim(),
-    payment_method: $("#metode").value
+    description: $("#keterangan").value.trim()
   };
   if (!Number.isFinite(data.amount) || data.amount <= 0) return beriPesan("Nominal harus lebih dari nol.", true);
   const hasil = id ? await db.from("transactions").update(data).eq("id", id) : await db.from("transactions").insert(data);
