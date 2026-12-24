@@ -82,3 +82,116 @@ button.kartu-laporan{cursor:pointer}
 /* Perbaikan navigasi halaman: status tersembunyi harus mengalahkan display halaman */
 .halaman.tersembunyi{display:none!important}
 .halaman:not(.tersembunyi){display:block}
+
+
+/* TEMA BARU — NAVY GELAP DENGAN AKSEN CERAH */
+:root{
+  --hijau:#13d6aa;
+  --hijau2:#0eb88f;
+  --mint:#102e32;
+  --krem:#090d1b;
+  --putih:#111629;
+  --teks:#edf2ff;
+  --redup:#8993ad;
+  --garis:#252c43;
+  --emas:#f5c66b;
+  --merah:#fb7185;
+  --bayang:0 14px 38px rgba(0,0,0,.22);
+}
+body{background:radial-gradient(ellipse at 78% 0%,#15203a 0%,transparent 38%),#090d1b;color:#edf2ff}
+.sisi{background:linear-gradient(180deg,#0d1325 0%,#0a1020 100%);border-right:1px solid #222a40;box-shadow:8px 0 32px #0003}
+.merek,.merek b{color:#f2f5ff}.merek small{color:#8995b1}
+.logo-kecil{background:linear-gradient(145deg,#16d9ad,#0d927b);color:#061a19;box-shadow:0 7px 22px #10d6ad30;border:0}
+.label-menu{color:#7885a2}
+.nav-item{color:#9ca8c1}
+.nav-item:hover{background:#1a2540;color:#fff}
+.nav-item.aktif{background:linear-gradient(100deg,#0f987d,#087e70);color:#effffb;box-shadow:0 8px 22px #0dd4a62b}
+.kartu-sisi{background:linear-gradient(145deg,#142b36,#111c30);border:1px solid #294253;color:#f2f7ff}
+.ikon-sisi{background:#17483f;color:#6ce8c3}
+.kartu-sisi p{color:#9aa9bb}
+.akun-sisi{border-color:#263149}.avatar{background:#153d3d;color:#76efd0}
+.akun-info b{color:#eef4ff}.akun-info small{color:#8c9ab2}
+.ikon-tombol{background:#1a2439;color:#c4cee1}
+.label-atas{color:#8494ad}
+.tombol.utama{background:linear-gradient(135deg,#13b995,#087f70);color:#f4fffc;box-shadow:0 8px 22px #10b99528}
+.tombol.utama:hover{background:linear-gradient(135deg,#24d4ae,#0d9d87)}
+.tombol.sekunder{background:#202a41;color:#cbd5e8}
+.tombol-teks{color:#5ce2bd}
+.kartu-saldo{background:radial-gradient(circle at 88% 15%,#ffffff13 0,transparent 27%),linear-gradient(115deg,#101b31 0%,#103b42 55%,#087d70 100%);border:1px solid #1e655e;box-shadow:0 18px 42px #0005}
+.saldo-atas{color:#d9fff5}.titik-status{color:#6ff0c8}.saldo-bawah{color:#b4d9d4}
+.kartu-stat,.panel{background:#111629;border:1px solid #252d45;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.kartu-stat:after{background:#12d6aa0c}
+.kartu-stat:hover,.panel:hover{box-shadow:0 16px 40px rgba(0,0,0,.28);border-color:#34415e}
+.stat-judul{color:#a0abc1}
+.ikon-stat.masuk{background:#103b39;color:#35e0b2}
+.ikon-stat.keluar{background:#3b2333;color:#ff8799}
+.ikon-stat.tabung{background:#382f26;color:#f6c76d}
+.kartu-stat strong{color:#f2f5ff}.kartu-stat small{color:#8290a9}
+.judul-panel h2,.subjudul-laporan h3,.judul-tabel-laporan{color:#eef3ff}
+.judul-panel p{color:#8995ad}
+.label-kecil{background:#173b3b;color:#6de5c4}
+.grafik-batang{background:transparent}
+.batang.masuk{background:linear-gradient(180deg,#39e4b7,#0d927a);box-shadow:0 3px 12px #12d6aa30}
+.batang.keluar{background:linear-gradient(180deg,#ff9aa7,#df647d)}
+.bulan-batang,.legenda{color:#98a4ba}
+.bulat.masuk{background:#23d9ad}.bulat.keluar{background:#f47e91}
+.baris-kategori{color:#c1cbe0}
+.jalur-kategori{background:#252d43}
+.jalur-kategori i{background:linear-gradient(90deg,#15c9a3,#36e4bd)}
+.tabel th{color:#8290aa;border-color:#283149}
+.tabel td{color:#c5cde0;border-color:#222b42}
+.tabel tr:hover td{background:#151d32}
+.nama-transaksi b{color:#f1f4ff}.nama-transaksi small{color:#8794ae}
+.ikon-transaksi.pemasukan{background:#123b39;color:#42e2b7}
+.ikon-transaksi.pengeluaran{background:#3b2434;color:#ff8799}
+.nominal.masuk{color:#40e0b3}.nominal.keluar{color:#ff8095}
+.aksi-baris button{background:#202b43;color:#b9c8df}
+.aksi-baris button:hover{background:#2a3855;color:#fff}
+.kosong{color:#8996ad}
+.alat-daftar input,.alat-daftar select,.form-kategori input,.form-kategori select,
+.kontrol-laporan input,.kontrol-laporan select,.kontrol-catatan input,
+#isi-catatan-bulanan{background:#0d1426;border:1px solid #2a3550;color:#e8efff}
+input::placeholder,textarea::placeholder{color:#71809b}
+.kartu-target{background:#121a30;border-color:#29344e}
+.target-atas b,.target-angka strong{color:#eff4ff}
+.target-atas button{background:#202b43;color:#c2cde1}
+.target-angka small,.target-bawah{color:#8c9ab3}
+.jalur-target{background:#29324a}
+.jalur-target i{background:linear-gradient(90deg,#13c9a3,#29d8c4)}
+.dialog{background:#11182b;color:#eef3ff;border:1px solid #2a3550}
+.dialog label{color:#b7c3d8}
+.dialog input,.dialog select{background:#0c1324;border-color:#2a3550;color:#eef3ff}
+.dialog input:focus,.dialog select:focus{border-color:#19cda7;box-shadow:0 0 0 3px #19cda71c}
+.tutup-dialog{background:#202a41;color:#dbe5f5}
+.pilihan-jenis span{border-color:#2a3550;color:#aebbd1}
+.pilihan-jenis input:checked+span{background:#123b38;border-color:#168f78;color:#72edce}
+.pemberitahuan{background:#123e3a;color:#eafff8}
+.pemberitahuan.gagal{background:#8e354c}
+.form-kategori{background:#0e1629;border-color:#28334d}
+.form-kategori label,.kontrol-laporan label,.kontrol-catatan label{color:#aab7cc}
+.form-kategori input,.form-kategori select{background:#0a1223;border-color:#2a3550;color:#edf3ff}
+.kisi-kategori h3{color:#eaf2ff}
+.baris-kelola-kategori{background:#141d32;border-color:#2a3550;color:#dce5f5}
+.baris-kelola-kategori small{color:#f2c276}
+.baris-kelola-kategori button{background:#173d3b;color:#6ee6c4}
+.baris-kelola-kategori button:last-child{background:#3b2434;color:#ff9aaa}
+.baris-kelola-kategori.nonaktif{background:#11182a}
+.catatan-kategori,.aksi-catatan small{color:#8997b0}
+.kontrol-laporan{background:#0d1629;border-color:#29344e}
+.kartu-laporan{background:#151d32;border-color:#2b3650}
+.kartu-laporan small,.kartu-laporan span{color:#9aa8c0}
+.kartu-laporan strong{color:#f1f5ff}
+.kartu-laporan.masuk{background:#103330;border-color:#1d5a51}
+.kartu-laporan.keluar{background:#382332;border-color:#5c3547}
+.kartu-laporan.saldo{background:linear-gradient(135deg,#102039,#087d70);border-color:#1b6c65}
+#isi-catatan-bulanan{color:#eaf2ff}
+.tersembunyi{display:none!important}
+.halaman.tersembunyi{display:none!important}
+@media(max-width:720px){
+ .sisi{background:#0d1325;border-top:1px solid #27314a}
+ .nav-item{color:#9eabc3}
+ .nav-item.aktif{background:linear-gradient(135deg,#0e8e77,#087365);color:#fff}
+ .isi{background:transparent}
+ .kartu-stat,.panel{background:#111629}
+ .kisi-laporan{grid-template-columns:1fr}
+}
