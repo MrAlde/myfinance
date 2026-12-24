@@ -1,25 +1,258 @@
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const cover=$('#cover'),envelope=$('#envelope'),music=$('#music'),musicBtn=$('#musicBtn'),toast=$('#toast');
-const guest=new URLSearchParams(location.search).get('to');if(guest)$('#guestName').textContent=guest;
-$('#openBtn').onclick=()=>{envelope.classList.add('open');confetti(100);setTimeout(()=>{cover.classList.add('hide');$('#cinemaIntro').classList.add('play');musicBtn.style.display='block';petals();music.volume=.32;music.play().then(()=>musicBtn.classList.add('playing')).catch(()=>musicBtn.textContent='▶');setTimeout(()=>document.body.classList.remove('locked'),400)},1050)};
-musicBtn.onclick=()=>{if(music.paused){music.play();musicBtn.textContent='🎵';musicBtn.classList.add('playing')}else{music.pause();musicBtn.textContent='🔇';musicBtn.classList.remove('playing')}};
-const date=new Date('2026-07-26T08:00:00+07:00').getTime();
-function tick(){let d=date-Date.now();if(d<=0){$('#countdown').innerHTML='<h3>Hari bahagia telah tiba ❤️</h3>';return}let v={days:Math.floor(d/86400000),hours:Math.floor(d/3600000%24),minutes:Math.floor(d/60000%60),seconds:Math.floor(d/1000%60)};for(let k in v)$('#'+k).textContent=String(v[k]).padStart(2,'0')}tick();setInterval(tick,1000);
-const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.13});$$('.reveal').forEach(e=>obs.observe(e));
-let slides=$$('.slide'),index=0,dots=$('#dots'),timer;slides.forEach((_,i)=>{let b=document.createElement('button');b.setAttribute('aria-label',`Foto ${i+1}`);b.onclick=()=>show(i);dots.append(b)});
-function show(i){index=(i+slides.length)%slides.length;slides.forEach((s,n)=>s.classList.toggle('active',n===index));[...dots.children].forEach((d,n)=>d.classList.toggle('active',n===index));if($('#lightbox').classList.contains('open'))updateLightbox()}
-function auto(){clearInterval(timer);timer=setInterval(()=>show(index+1),4500)}show(0);auto();
-$('.next').onclick=e=>{e.stopPropagation();show(index+1);auto()};$('.prev').onclick=e=>{e.stopPropagation();show(index-1);auto()};
-const lightbox=$('#lightbox'),lightboxImg=$('#lightboxImg');function updateLightbox(){lightboxImg.src=slides[index].src;$('#lightboxCounter').textContent=`${index+1} / ${slides.length}`}
-function openLightbox(){updateLightbox();lightbox.classList.add('open');lightbox.setAttribute('aria-hidden','false');document.body.classList.add('locked')}
-function closeLightbox(){lightbox.classList.remove('open');lightbox.setAttribute('aria-hidden','true');document.body.classList.remove('locked')}
-$('#fullBtn').onclick=e=>{e.stopPropagation();openLightbox()};$('#slider').onclick=e=>{if(!e.target.closest('button'))openLightbox()};$('.lightbox-close').onclick=closeLightbox;$('.lightbox-next').onclick=()=>show(index+1);$('.lightbox-prev').onclick=()=>show(index-1);lightbox.onclick=e=>{if(e.target===lightbox)closeLightbox()};
-let touchX=0;lightbox.addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});lightbox.addEventListener('touchend',e=>{let d=e.changedTouches[0].clientX-touchX;if(Math.abs(d)>45)show(index+(d<0?1:-1))},{passive:true});addEventListener('keydown',e=>{if(!lightbox.classList.contains('open'))return;if(e.key==='Escape')closeLightbox();if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1)});
-$$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($('#'+b.dataset.copy).textContent);pop('Nomor rekening berhasil disalin')}catch{pop('Silakan salin manual')}});
-function pop(t){toast.textContent=t;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2000)}
-const key='wedding-haris-sugi-v3';function load(){try{return JSON.parse(localStorage.getItem(key))||[]}catch{return[]}}function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
-function render(){let a=load().slice().reverse();$('#guestbook').innerHTML=a.length?a.map(x=>`<article><header><strong>${esc(x.name)}</strong><small>${esc(x.attendance)} · ${esc(x.count)} tamu</small></header><p>${esc(x.message)}</p></article>`).join(''):'<article>Belum ada ucapan. Jadilah yang pertama 💛</article>'}render();
-$('#rsvpForm').onsubmit=e=>{e.preventDefault();let a=load();a.push({name:$('#name').value,attendance:$('#attendance').value,count:$('#count').value,message:$('#message').value});localStorage.setItem(key,JSON.stringify(a));e.target.reset();$('#count').value=1;render();pop('Ucapan tersimpan di browser ini')};
-let started=false;function petals(){if(started)return;started=true;setInterval(()=>{let p=document.createElement('i');p.className='petal';p.style.left=Math.random()*100+'%';p.style.setProperty('--drift',(Math.random()*220-110)+'px');p.style.animationDuration=(7+Math.random()*6)+'s';p.style.opacity=.45+Math.random()*.5;$('#petals').append(p);setTimeout(()=>p.remove(),14000)},420)}
-function confetti(n=80){let c=['#d6ad60','#efb4bf','#fff','#ad7256'];for(let i=0;i<n;i++){let p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'%';p.style.background=c[Math.floor(Math.random()*c.length)];p.style.animationDelay=Math.random()*.7+'s';p.style.setProperty('--x',(Math.random()*250-125)+'px');$('#confetti').append(p);setTimeout(()=>p.remove(),4500)}}$('#partyBtn').onclick=()=>confetti(180);
-const cv=$('#sparkles'),ctx=cv.getContext('2d');let ps=[];function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ps=Array.from({length:42},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,a:Math.random(),r:Math.random()*1.5+.3,s:(Math.random()*.015+.005)*(Math.random()<.5?-1:1)}))}function draw(){ctx.clearRect(0,0,innerWidth,innerHeight);ps.forEach(p=>{p.a+=p.s;if(p.a>1||p.a<0)p.s*=-1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fillStyle=`rgba(255,238,190,${Math.max(0,p.a)})`;ctx.fill()});requestAnimationFrame(draw)}size();draw();addEventListener('resize',size);
+const SUPABASE_URL = "https://wquhcectynbnswjstddr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_IBCjipppdlnKQl1IgJ5nRw_aMzJhXAY";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (pemilih) => document.querySelector(pemilih);
+const formatRupiah = (nilai) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(nilai || 0));
+const formatTanggal = (nilai) => new Date(nilai + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const bulanIni = () => new Date().toISOString().slice(0, 7);
+const tanggalIni = () => new Date().toISOString().slice(0, 10);
+const kategori = {
+  pemasukan: ["Gaji", "Usaha", "Bonus", "Investasi", "Hadiah", "Lainnya"],
+  pengeluaran: ["Makanan", "Transportasi", "Belanja", "Tagihan", "Tempat tinggal", "Kesehatan", "Pendidikan", "Hiburan", "Keluarga", "Lainnya"]
+};
+let pengguna = null;
+let transaksi = [];
+let targetTabungan = [];
+let modeDaftar = false;
+let pesanTimer;
+
+function beriPesan(teks, gagal = false) {
+  const el = $("#pemberitahuan");
+  el.textContent = teks;
+  el.classList.toggle("gagal", gagal);
+  el.classList.add("tampil");
+  clearTimeout(pesanTimer);
+  pesanTimer = setTimeout(() => el.classList.remove("tampil"), 2800);
+}
+function aman(teks) {
+  return String(teks ?? "").replace(/[&<>"']/g, (huruf) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[huruf]);
+}
+function tampilkanKategori(jenis, terpilih) {
+  $("#kategori").innerHTML = kategori[jenis].map((nama) => `<option value="${aman(nama)}" ${nama === terpilih ? "selected" : ""}>${aman(nama)}</option>`).join("");
+}
+function bukaHalaman(nama) {
+  document.querySelectorAll(".nav-item").forEach((tombol) => tombol.classList.toggle("aktif", tombol.dataset.halaman === nama));
+  ["ringkasan", "transaksi", "tabungan"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
+  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan" })[nama];
+  if (nama === "transaksi") gambarDaftarTransaksi();
+  if (nama === "tabungan") gambarTarget();
+}
+function tampilkanAplikasi(akun) {
+  pengguna = akun;
+  $("#layar-masuk").classList.add("tersembunyi");
+  $("#aplikasi").classList.remove("tersembunyi");
+  $("#email-pengguna").textContent = akun.email || "Akun pribadi";
+  $("#tanggal-hari-ini").textContent = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).toUpperCase();
+  bukaHalaman("ringkasan");
+  muatSemuaData();
+}
+function tampilkanMasuk() {
+  pengguna = null;
+  $("#aplikasi").classList.add("tersembunyi");
+  $("#layar-masuk").classList.remove("tersembunyi");
+}
+async function muatSemuaData() {
+  const [hasilTransaksi, hasilTarget] = await Promise.all([
+    db.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
+    db.from("savings_goals").select("*").order("created_at", { ascending: false })
+  ]);
+  if (hasilTransaksi.error) return beriPesan("Gagal memuat transaksi: " + hasilTransaksi.error.message, true);
+  if (hasilTarget.error) return beriPesan("Gagal memuat target tabungan: " + hasilTarget.error.message, true);
+  transaksi = hasilTransaksi.data || [];
+  targetTabungan = hasilTarget.data || [];
+  gambarRingkasan();
+  gambarDaftarTransaksi();
+  gambarTarget();
+}
+function ringkasanBulan() {
+  const bulan = bulanIni();
+  const data = transaksi.filter((item) => item.transaction_date.slice(0, 7) === bulan);
+  const masuk = data.filter((item) => item.transaction_type === "pemasukan").reduce((jumlah, item) => jumlah + Number(item.amount), 0);
+  const keluar = data.filter((item) => item.transaction_type === "pengeluaran").reduce((jumlah, item) => jumlah + Number(item.amount), 0);
+  return { data, masuk, keluar, saldo: masuk - keluar };
+}
+function gambarRingkasan() {
+  const ringkasan = ringkasanBulan();
+  $("#saldo-bulan").textContent = formatRupiah(ringkasan.saldo);
+  $("#total-pemasukan").textContent = formatRupiah(ringkasan.masuk);
+  $("#total-pengeluaran").textContent = formatRupiah(ringkasan.keluar);
+  $("#total-tabungan").textContent = formatRupiah(targetTabungan.reduce((jumlah, target) => jumlah + Number(target.current_amount), 0));
+  $("#jumlah-transaksi").textContent = ringkasan.data.length + " transaksi";
+  $("#label-periode").textContent = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const terbaru = transaksi.slice(0, 5);
+  $("#transaksi-terbaru").innerHTML = buatTabel(terbaru, false);
+  const pengeluaran = {};
+  ringkasan.data.filter((item) => item.transaction_type === "pengeluaran").forEach((item) => pengeluaran[item.category] = (pengeluaran[item.category] || 0) + Number(item.amount));
+  const urut = Object.entries(pengeluaran).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maksimum = Math.max(...urut.map((item) => item[1]), 1);
+  $("#kategori-terbesar").innerHTML = urut.length ? urut.map(([nama, jumlah]) => `<div class="baris-kategori"><span>${aman(nama)}</span><strong>${formatRupiah(jumlah)}</strong><div class="jalur-kategori"><i style="width:${jumlah / maksimum * 100}%"></i></div></div>`).join("") : '<p class="kosong">Belum ada data pengeluaran.</p>';
+  gambarGrafik();
+}
+function gambarGrafik() {
+  const bulan = [];
+  for (let i = 5; i >= 0; i--) {
+    const tanggal = new Date();
+    tanggal.setDate(1);
+    tanggal.setMonth(tanggal.getMonth() - i);
+    const kunci = tanggal.toISOString().slice(0, 7);
+    const daftar = transaksi.filter((item) => item.transaction_date.slice(0, 7) === kunci);
+    bulan.push({
+      nama: tanggal.toLocaleDateString("id-ID", { month: "short" }),
+      masuk: daftar.filter((item) => item.transaction_type === "pemasukan").reduce((a, b) => a + Number(b.amount), 0),
+      keluar: daftar.filter((item) => item.transaction_type === "pengeluaran").reduce((a, b) => a + Number(b.amount), 0)
+    });
+  }
+  const puncak = Math.max(...bulan.flatMap((item) => [item.masuk, item.keluar]), 1);
+  $("#grafik-batang").innerHTML = bulan.map((item) => `<div class="kelompok-batang"><i class="batang masuk" title="Pemasukan: ${formatRupiah(item.masuk)}" style="height:${Math.max(item.masuk / puncak * 100, item.masuk ? 4 : 1)}%"></i><i class="batang keluar" title="Pengeluaran: ${formatRupiah(item.keluar)}" style="height:${Math.max(item.keluar / puncak * 100, item.keluar ? 4 : 1)}%"></i><span class="bulan-batang">${aman(item.nama)}</span></div>`).join("");
+}
+function buatTabel(data, denganAksi = true) {
+  if (!data.length) return '<p class="kosong">Belum ada transaksi yang tercatat.</p>';
+  return `<table class="tabel"><thead><tr><th>TRANSAKSI</th><th>TANGGAL</th><th>METODE</th><th>NOMINAL</th>${denganAksi ? "<th>AKSI</th>" : ""}</tr></thead><tbody>${data.map((item) => `<tr><td><div class="jenis-transaksi"><span class="ikon-transaksi ${item.transaction_type}">${item.transaction_type === "pemasukan" ? "↙" : "↗"}</span><span class="nama-transaksi"><b>${aman(item.description || item.category)}</b><small>${aman(item.category)}</small></span></div></td><td>${formatTanggal(item.transaction_date)}</td><td>${aman(item.payment_method)}</td><td class="nominal ${item.transaction_type}">${item.transaction_type === "pemasukan" ? "+" : "−"} ${formatRupiah(item.amount)}</td>${denganAksi ? `<td><div class="aksi-baris"><button data-ubah="${item.id}">Ubah</button><button data-hapus="${item.id}">Hapus</button></div></td>` : ""}</tr>`).join("")}</tbody></table>`;
+}
+function gambarDaftarTransaksi() {
+  const cari = ($("#cari-transaksi")?.value || "").toLocaleLowerCase("id");
+  const jenis = $("#filter-jenis")?.value || "";
+  const bulan = $("#filter-bulan")?.value || "";
+  const data = transaksi.filter((item) => {
+    const cocokCari = (item.description + " " + item.category).toLocaleLowerCase("id").includes(cari);
+    return cocokCari && (!jenis || item.transaction_type === jenis) && (!bulan || item.transaction_date.startsWith(bulan));
+  });
+  $("#daftar-transaksi").innerHTML = buatTabel(data, true);
+}
+function gambarTarget() {
+  $("#daftar-target").innerHTML = targetTabungan.length ? targetTabungan.map((target) => {
+    const persen = Math.min(100, Number(target.current_amount) / Number(target.target_amount) * 100);
+    return `<article class="kartu-target"><div class="target-atas"><b>${aman(target.name)}</b><div><button data-ubah-target="${target.id}">Ubah</button> <button data-hapus-target="${target.id}">Hapus</button></div></div><div class="target-angka"><strong>${formatRupiah(target.current_amount)}</strong><small>${persen.toFixed(0)}%</small></div><div class="jalur-target"><i style="width:${persen}%"></i></div><div class="target-bawah"><span>Target ${formatRupiah(target.target_amount)}</span><span>${target.target_date ? "Batas " + formatTanggal(target.target_date) : "Tanpa batas waktu"}</span></div></article>`;
+  }).join("") : '<p class="kosong">Belum ada target tabungan. Buat target pertamamu.</p>';
+}
+function bukaDialogTransaksi(item = null) {
+  $("#form-transaksi").reset();
+  $("#id-transaksi").value = item?.id || "";
+  $("#judul-dialog-transaksi").textContent = item ? "Ubah transaksi" : "Tambah transaksi";
+  const jenis = item?.transaction_type || "pemasukan";
+  document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.checked = radio.value === jenis);
+  tampilkanKategori(jenis, item?.category);
+  $("#nominal").value = item?.amount || "";
+  $("#tanggal-transaksi").value = item?.transaction_date || tanggalIni();
+  $("#keterangan").value = item?.description || "";
+  $("#metode").value = item?.payment_method || "Tunai";
+  $("#dialog-transaksi").showModal();
+}
+async function simpanTransaksi(event) {
+  event.preventDefault();
+  const id = $("#id-transaksi").value;
+  const data = {
+    user_id: pengguna.id,
+    transaction_type: document.querySelector('input[name="jenis"]:checked').value,
+    amount: Number($("#nominal").value),
+    category: $("#kategori").value,
+    transaction_date: $("#tanggal-transaksi").value,
+    description: $("#keterangan").value.trim(),
+    payment_method: $("#metode").value
+  };
+  if (!Number.isFinite(data.amount) || data.amount <= 0) return beriPesan("Nominal harus lebih dari nol.", true);
+  const hasil = id ? await db.from("transactions").update(data).eq("id", id) : await db.from("transactions").insert(data);
+  if (hasil.error) return beriPesan("Transaksi gagal disimpan: " + hasil.error.message, true);
+  $("#dialog-transaksi").close();
+  beriPesan(id ? "Transaksi berhasil diperbarui." : "Transaksi berhasil disimpan.");
+  await muatSemuaData();
+}
+async function hapusTransaksi(id) {
+  if (!confirm("Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.")) return;
+  const hasil = await db.from("transactions").delete().eq("id", id);
+  if (hasil.error) return beriPesan("Transaksi gagal dihapus: " + hasil.error.message, true);
+  beriPesan("Transaksi berhasil dihapus.");
+  await muatSemuaData();
+}
+function bukaDialogTarget(target = null) {
+  $("#form-target").reset();
+  $("#id-target").value = target?.id || "";
+  $("#judul-dialog-target").textContent = target ? "Ubah target tabungan" : "Buat target tabungan";
+  $("#nama-target").value = target?.name || "";
+  $("#nominal-target").value = target?.target_amount || "";
+  $("#terkumpul-target").value = target?.current_amount || 0;
+  $("#batas-target").value = target?.target_date || "";
+  $("#dialog-target").showModal();
+}
+async function simpanTarget(event) {
+  event.preventDefault();
+  const id = $("#id-target").value;
+  const nominal = Number($("#nominal-target").value);
+  const terkumpul = Number($("#terkumpul-target").value);
+  if (nominal <= 0 || terkumpul < 0 || terkumpul > nominal) return beriPesan("Periksa nominal target dan jumlah terkumpul.", true);
+  const data = { user_id: pengguna.id, name: $("#nama-target").value.trim(), target_amount: nominal, current_amount: terkumpul, target_date: $("#batas-target").value || null };
+  const hasil = id ? await db.from("savings_goals").update(data).eq("id", id) : await db.from("savings_goals").insert(data);
+  if (hasil.error) return beriPesan("Target gagal disimpan: " + hasil.error.message, true);
+  $("#dialog-target").close();
+  beriPesan(id ? "Target berhasil diperbarui." : "Target berhasil dibuat.");
+  await muatSemuaData();
+}
+async function hapusTarget(id) {
+  if (!confirm("Hapus target tabungan ini?")) return;
+  const hasil = await db.from("savings_goals").delete().eq("id", id);
+  if (hasil.error) return beriPesan("Target gagal dihapus: " + hasil.error.message, true);
+  beriPesan("Target berhasil dihapus.");
+  await muatSemuaData();
+}
+
+$("#form-masuk").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const tombol = $("#tombol-masuk");
+  tombol.disabled = true;
+  tombol.textContent = modeDaftar ? "Membuat akun…" : "Memeriksa…";
+  $("#pesan-masuk").textContent = "";
+  const email = $("#email").value.trim();
+  const password = $("#kata-sandi").value;
+  const hasil = modeDaftar ? await db.auth.signUp({ email, password }) : await db.auth.signInWithPassword({ email, password });
+  tombol.disabled = false;
+  tombol.textContent = modeDaftar ? "Buat akun" : "Masuk";
+  if (hasil.error) return $("#pesan-masuk").textContent = hasil.error.message;
+  if (modeDaftar && !hasil.data.session) {
+    $("#pesan-masuk").textContent = "Akun berhasil dibuat. Periksa surel untuk mengonfirmasi pendaftaran sebelum masuk.";
+    return;
+  }
+  if (hasil.data.user) tampilkanAplikasi(hasil.data.user);
+});
+$("#alih-mode").addEventListener("click", () => {
+  modeDaftar = !modeDaftar;
+  $("#judul-masuk").textContent = modeDaftar ? "Buat akun baru" : "Selamat datang kembali";
+  $("#tombol-masuk").textContent = modeDaftar ? "Buat akun" : "Masuk";
+  $("#teks-alih").textContent = modeDaftar ? "Sudah memiliki akun?" : "Belum memiliki akun?";
+  $("#alih-mode").textContent = modeDaftar ? "Masuk" : "Buat akun";
+  $("#pesan-masuk").textContent = "";
+});
+$("#tombol-keluar").addEventListener("click", async () => {
+  const hasil = await db.auth.signOut();
+  if (hasil.error) return beriPesan("Tidak dapat keluar: " + hasil.error.message, true);
+  tampilkanMasuk();
+});
+document.querySelectorAll(".nav-item").forEach((tombol) => tombol.addEventListener("click", () => bukaHalaman(tombol.dataset.halaman)));
+document.querySelectorAll("[data-buka]").forEach((tombol) => tombol.addEventListener("click", () => bukaHalaman(tombol.dataset.buka)));
+$("#tambah-cepat").addEventListener("click", () => bukaDialogTransaksi());
+$("#tambah-transaksi").addEventListener("click", () => bukaDialogTransaksi());
+$("#tambah-target").addEventListener("click", () => bukaDialogTarget());
+$("#form-transaksi").addEventListener("submit", simpanTransaksi);
+$("#form-target").addEventListener("submit", simpanTarget);
+document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.addEventListener("change", () => tampilkanKategori(radio.value)));
+["cari-transaksi", "filter-jenis", "filter-bulan"].forEach((id) => $("#" + id).addEventListener("input", gambarDaftarTransaksi));
+document.body.addEventListener("click", (event) => {
+  const ubah = event.target.closest("[data-ubah]");
+  const hapus = event.target.closest("[data-hapus]");
+  const ubahTarget = event.target.closest("[data-ubah-target]");
+  const hapusTarget = event.target.closest("[data-hapus-target]");
+  if (ubah) bukaDialogTransaksi(transaksi.find((item) => item.id === ubah.dataset.ubah));
+  if (hapus) hapusTransaksi(hapus.dataset.hapus);
+  if (ubahTarget) bukaDialogTarget(targetTabungan.find((item) => item.id === ubahTarget.dataset.ubahTarget));
+  if (hapusTarget) hapusTarget(hapusTarget.dataset.hapusTarget);
+});
+document.querySelectorAll("[data-tutup]").forEach((tombol) => tombol.addEventListener("click", () => $("#" + tombol.dataset.tutup).close()));
+
+db.auth.getSession().then(({ data, error }) => {
+  if (error) return beriPesan("Gagal memeriksa sesi masuk.", true);
+  if (data.session?.user) tampilkanAplikasi(data.session.user);
+});
+db.auth.onAuthStateChange((kejadian, sesi) => {
+  if (kejadian === "SIGNED_IN" && sesi?.user && !pengguna) tampilkanAplikasi(sesi.user);
+  if (kejadian === "SIGNED_OUT") tampilkanMasuk();
+});
