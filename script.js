@@ -456,14 +456,14 @@ document.querySelectorAll("[data-filter-laporan]").forEach(button=>button.addEve
 document.body.addEventListener("click", (event) => {
   const ubah = event.target.closest("[data-ubah]");
   const hapus = event.target.closest("[data-hapus]");
-  const ubahTarget = event.target.closest("[data-ubah-target]");
-  const hapusTarget = event.target.closest("[data-hapus-target]");
+  const ubahTargetButton = event.target.closest("[data-ubah-target]");
+  const hapusTargetButton = event.target.closest("[data-hapus-target]");
   const ubahKat = event.target.closest("[data-ubah-kategori]");
   const hapusKat = event.target.closest("[data-hapus-kategori]");
   if (ubah) bukaDialogTransaksi(transaksi.find((item) => item.id === ubah.dataset.ubah));
   if (hapus) hapusTransaksi(hapus.dataset.hapus);
-  if (ubahTarget) bukaDialogTarget(targetTabungan.find((item) => item.id === ubahTarget.dataset.ubahTarget));
-  if (hapusTarget) hapusTarget(hapusTarget.dataset.hapusTarget);
+  if (ubahTargetButton) bukaDialogTarget(targetTabungan.find((item) => item.id === ubahTargetButton.dataset.ubahTarget));
+  if (hapusTargetButton) hapusTarget(hapusTargetButton.dataset.hapusTarget);
   if (ubahKat) ubahKategori(ubahKat.dataset.ubahKategori);
   if (hapusKat) hapusKategori(hapusKat.dataset.hapusKategori);
 });
