@@ -192,7 +192,7 @@ function ringkasanBulan() {
 }
 function gambarRingkasan() {
   const ringkasan = ringkasanBulan();
-  const transaksiSejakSaldoAwal = transaksi.filter((item) => item.transaction_date >= pengaturanKeuangan.opening_date);
+  const transaksiSejakSaldoAwal = transaksi.filter((item) => item.transaction_date > pengaturanKeuangan.opening_date);
   const perubahanSaldo = transaksiSejakSaldoAwal.reduce((jumlah, item) => jumlah + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
   const saldoSaatIni = Number(pengaturanKeuangan.opening_balance || 0) + perubahanSaldo;
   $("#saldo-bulan").textContent = formatRupiah(saldoSaatIni);
