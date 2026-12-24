@@ -42,6 +42,7 @@
         <button class="nav-item aktif" data-halaman="ringkasan"><span>▦</span> Ringkasan</button>
         <button class="nav-item" data-halaman="transaksi"><span>↕</span> Transaksi</button>
         <button class="nav-item" data-halaman="tabungan"><span>◎</span> Target tabungan</button>
+        <button class="nav-item" data-halaman="anggaran"><span>▥</span> Anggaran bulanan</button>
         <button class="nav-item" data-halaman="kategori"><span>☷</span> Kelola kategori</button>
         <button class="nav-item" data-halaman="laporan"><span>▤</span> Laporan</button>
       </nav>
@@ -97,6 +98,9 @@
             <input id="cari-transaksi" type="search" placeholder="Cari keterangan atau kategori…">
             <select id="filter-jenis"><option value="">Semua jenis</option><option value="pemasukan">Pemasukan</option><option value="pengeluaran">Pengeluaran</option></select>
             <input id="filter-bulan" type="month" aria-label="Pilih bulan">
+            <select id="filter-kategori" aria-label="Pilih kategori"><option value="">Semua kategori</option></select>
+            <input id="filter-dari" type="date" aria-label="Tanggal mulai">
+            <input id="filter-sampai" type="date" aria-label="Tanggal akhir">
           </div>
           <div id="daftar-transaksi" class="tabel-bungkus"></div>
         </section>
@@ -106,6 +110,19 @@
         <section class="panel">
           <div class="judul-panel"><div><h2>Target tabungan</h2><p>Tentukan tujuan dan pantau perkembangannya</p></div><button id="tambah-target" class="tombol utama">＋ Buat target</button></div>
           <div id="daftar-target" class="kisi-target"><p class="kosong">Belum ada target tabungan. Buat target pertamamu.</p></div>
+        </section>
+      </section>
+
+      <section id="halaman-anggaran" class="halaman tersembunyi">
+        <section class="panel">
+          <div class="judul-panel"><div><h2>Anggaran bulanan</h2><p>Tetapkan batas pengeluaran dan pantau pemakaiannya per kategori.</p></div></div>
+          <form id="form-anggaran" class="form-kategori form-anggaran">
+            <div><label for="bulan-anggaran">Bulan anggaran</label><input id="bulan-anggaran" type="month" required></div>
+            <div><label for="kategori-anggaran">Kategori pengeluaran</label><select id="kategori-anggaran" required></select></div>
+            <div><label for="nominal-anggaran">Batas anggaran (Rp)</label><input id="nominal-anggaran" type="number" min="1" step="1" placeholder="Contoh: 2000000" required></div>
+            <button class="tombol utama" type="submit">＋ Simpan anggaran</button>
+          </form>
+          <div id="daftar-anggaran" class="daftar-anggaran"><p class="kosong">Pilih bulan untuk melihat anggaran.</p></div>
         </section>
       </section>
 
@@ -126,6 +143,8 @@
             <button class="kartu-laporan keluar" type="button" data-filter-laporan="pengeluaran"><small>Total pengeluaran</small><strong id="laporan-pengeluaran">Rp0</strong><span>Lihat transaksi pengeluaran →</span></button>
             <article class="kartu-laporan saldo"><small>Selisih bersih</small><strong id="laporan-saldo">Rp0</strong><span id="laporan-jumlah">0 transaksi</span></article>
           </div>
+          <div class="kartu-saldo-akhir-laporan"><div><small>Saldo akhir periode</small><strong id="laporan-saldo-akhir">Rp0</strong><span id="laporan-keterangan-saldo-akhir">Saldo setelah seluruh transaksi periode ini</span></div></div>
+          <div id="analisis-laporan" class="analisis-laporan"></div>
           <div class="judul-panel subjudul-laporan"><div><h3>Rincian per kategori</h3><p>Jumlah transaksi dan total nominal setiap kategori.</p></div></div>
           <div id="rincian-kategori-laporan" class="tabel-bungkus"></div>
           <div class="judul-panel subjudul-laporan"><div><h3>Daftar transaksi</h3><p id="keterangan-periode-laporan">Semua transaksi pada periode terpilih.</p></div><button type="button" class="tombol sekunder" id="reset-filter-laporan">Tampilkan semua</button></div>
