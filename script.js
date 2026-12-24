@@ -231,7 +231,7 @@ function ringkasanBulan() {
 }
 function gambarRingkasan() {
   const ringkasan = ringkasanBulan();
-  const transaksiSejakSaldoAwal = transaksi.filter((item) => item.transaction_date > pengaturanKeuangan.opening_date);
+  const transaksiSejakSaldoAwal = transaksi.filter((item) => item.transaction_date >= pengaturanKeuangan.opening_date);
   const perubahanSaldo = transaksiSejakSaldoAwal.reduce((jumlah, item) => jumlah + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
   const saldoSaatIni = Number(pengaturanKeuangan.opening_balance || 0) + perubahanSaldo;
   $("#saldo-bulan").textContent = formatRupiah(saldoSaatIni);
@@ -389,7 +389,7 @@ function gambarLaporan() {
   const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value, data=dataPeriodeLaporan();
   const awalPeriode = mode === "bulanan" ? periode + "-01" : periode + "-01-01";
   const saldoSebelumnya = Number(pengaturanKeuangan.opening_balance || 0) +
-    transaksi.filter(item => item.transaction_date > pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
+    transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
       .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
   $("#laporan-saldo-awal").textContent = formatRupiah(saldoSebelumnya);
   const tanggalSebelumnya = new Date(awalPeriode + "T00:00:00");
