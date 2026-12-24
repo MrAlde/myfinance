@@ -15,6 +15,7 @@ let kategori = { pemasukan: [], pengeluaran: [] };
 let pengguna = null;
 let transaksi = [];
 let targetTabungan = [];
+let pengaturanKeuangan = { opening_balance: 0, opening_date: tanggalIni() };
 let semuaKategori = [];
 let filterRincianLaporan = "";
 let catatanBulananId = null;
@@ -143,18 +144,45 @@ function tampilkanMasuk() {
 }
 async function muatSemuaData() {
   try { await muatKategori(); } catch (error) { return beriPesan("Gagal memuat kategori: " + error.message, true); }
-  const [hasilTransaksi, hasilTarget] = await Promise.all([
+  const [hasilTransaksi, hasilTarget, hasilPengaturan] = await Promise.all([
     db.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
-    db.from("savings_goals").select("*").order("created_at", { ascending: false })
+    db.from("savings_goals").select("*").order("created_at", { ascending: false }),
+    db.from("user_finance_settings").select("opening_balance,opening_date").eq("user_id", pengguna.id).maybeSingle()
   ]);
   if (hasilTransaksi.error) return beriPesan("Gagal memuat transaksi: " + hasilTransaksi.error.message, true);
   if (hasilTarget.error) return beriPesan("Gagal memuat target tabungan: " + hasilTarget.error.message, true);
+  if (hasilPengaturan.error) return beriPesan("Gagal memuat saldo awal: " + hasilPengaturan.error.message, true);
   transaksi = hasilTransaksi.data || [];
   targetTabungan = hasilTarget.data || [];
+  pengaturanKeuangan = hasilPengaturan.data || { opening_balance: 0, opening_date: tanggalIni() };
   gambarRingkasan();
   gambarDaftarTransaksi();
   gambarTarget();
 }
+
+function bukaDialogSaldoAwal() {
+  $("#nominal-saldo-awal").value = Number(pengaturanKeuangan.opening_balance || 0);
+  $("#tanggal-saldo-awal").value = pengaturanKeuangan.opening_date || tanggalIni();
+  $("#dialog-saldo-awal").showModal();
+}
+async function simpanSaldoAwal(event) {
+  event.preventDefault();
+  const opening_balance = Number($("#nominal-saldo-awal").value);
+  const opening_date = $("#tanggal-saldo-awal").value;
+  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !opening_date) return beriPesan("Periksa nominal dan tanggal saldo awal.", true);
+  const tombol = $("#form-saldo-awal").querySelector('button[type="submit"]');
+  tombol.disabled = true; tombol.textContent = "Menyimpan…";
+  const hasil = await db.from("user_finance_settings").upsert({
+    user_id: pengguna.id, opening_balance, opening_date, updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" }).select("opening_balance,opening_date").single();
+  tombol.disabled = false; tombol.textContent = "Simpan saldo awal";
+  if (hasil.error) return beriPesan("Saldo awal gagal disimpan: " + hasil.error.message, true);
+  pengaturanKeuangan = hasil.data;
+  $("#dialog-saldo-awal").close();
+  gambarRingkasan();
+  beriPesan("Saldo awal berhasil disimpan. Saldo berjalan sudah diperbarui.");
+}
+
 function ringkasanBulan() {
   const bulan = bulanIni();
   const data = transaksi.filter((item) => item.transaction_date.slice(0, 7) === bulan);
@@ -164,12 +192,15 @@ function ringkasanBulan() {
 }
 function gambarRingkasan() {
   const ringkasan = ringkasanBulan();
-  $("#saldo-bulan").textContent = formatRupiah(ringkasan.saldo);
+  const transaksiSejakSaldoAwal = transaksi.filter((item) => item.transaction_date >= pengaturanKeuangan.opening_date);
+  const perubahanSaldo = transaksiSejakSaldoAwal.reduce((jumlah, item) => jumlah + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
+  const saldoSaatIni = Number(pengaturanKeuangan.opening_balance || 0) + perubahanSaldo;
+  $("#saldo-bulan").textContent = formatRupiah(saldoSaatIni);
+  $("#jumlah-transaksi").textContent = transaksiSejakSaldoAwal.length + " transaksi sejak " + formatTanggal(pengaturanKeuangan.opening_date);
+  $("#label-periode").textContent = "Saldo awal " + formatRupiah(pengaturanKeuangan.opening_balance || 0);
   $("#total-pemasukan").textContent = formatRupiah(ringkasan.masuk);
   $("#total-pengeluaran").textContent = formatRupiah(ringkasan.keluar);
   $("#total-tabungan").textContent = formatRupiah(targetTabungan.reduce((jumlah, target) => jumlah + Number(target.current_amount), 0));
-  $("#jumlah-transaksi").textContent = ringkasan.data.length + " transaksi";
-  $("#label-periode").textContent = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   gambarTransaksiTerbaru(transaksi.slice(0, 5));
   gambarDonatPengeluaran(ringkasan.data.filter(item => item.transaction_type === "pengeluaran"));
   gambarTargetRingkas();
@@ -443,6 +474,8 @@ $("#tambah-transaksi").addEventListener("click", () => bukaDialogTransaksi());
 $("#tambah-target").addEventListener("click", () => bukaDialogTarget());
 $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
+$("#atur-saldo-awal").addEventListener("click", bukaDialogSaldoAwal);
+$("#form-saldo-awal").addEventListener("submit", simpanSaldoAwal);
 document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.addEventListener("change", () => tampilkanKategori(radio.value)));
 $("#form-kategori").addEventListener("submit", tambahKategori);
 $("#jenis-laporan").addEventListener("change", gambarLaporan);
