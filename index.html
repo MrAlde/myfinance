@@ -93,15 +93,9 @@
             <div id="grafik-batang" class="grafik-batang"></div>
             <div class="legenda"><span><i class="bulat masuk"></i> Pemasukan</span><span><i class="bulat keluar"></i> Pengeluaran</span></div>
           </section>
-          <section class="panel">
-            <div class="judul-panel"><div><h2>Pengeluaran terbesar</h2><p>Kategori bulan ini</p></div></div>
-            <div id="kategori-terbesar" class="daftar-kategori"><p class="kosong">Belum ada data pengeluaran.</p></div>
-          </section>
+          <section class="panel panel-donat"><div class="judul-panel"><div><h2>Pengeluaran per kategori</h2><p>Proporsi pengeluaran bulan ini</p></div><span class="label-kecil">Bulan ini</span></div><div id="grafik-donat" class="area-donat"><div class="donat-kosong">Belum ada<br>pengeluaran</div></div><div id="legenda-donat" class="legenda-donat"></div></section>
         </div>
-        <section class="panel panel-riwayat">
-          <div class="judul-panel"><div><h2>Transaksi terbaru</h2><p>Catatan keuangan terakhir</p></div><button class="tombol-teks" data-buka="transaksi">Lihat semua →</button></div>
-          <div id="transaksi-terbaru" class="tabel-bungkus"></div>
-        </section>
+        <div class="kisi-bawah-dashboard"><section class="panel panel-riwayat"><div class="judul-panel"><div><h2>Transaksi terbaru</h2><p>Lima catatan keuangan terakhir</p></div><button class="tombol-teks" data-buka="transaksi">Lihat semua →</button></div><div id="transaksi-terbaru" class="daftar-terbaru"></div></section><section class="panel panel-tabungan-ringkas"><div class="judul-panel"><div><h2>Target tabungan</h2><p>Perkembangan seluruh tujuanmu</p></div><button class="tombol-teks" data-buka="tabungan">Lihat semua →</button></div><div id="target-ringkas" class="daftar-target-ringkas"></div></section></div>
       </section>
 
       <section id="halaman-transaksi" class="halaman tersembunyi">
