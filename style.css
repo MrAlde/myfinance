@@ -234,3 +234,70 @@ input::placeholder,textarea::placeholder{color:#71809b}
 .target-ringkas-bawah{font-size:9px;color:#8b99b1}
 @media(max-width:1050px){.kisi-bawah-dashboard{grid-template-columns:1fr}}
 @media(max-width:720px){.kisi-konten,.kisi-bawah-dashboard{grid-template-columns:1fr}.area-donat{min-height:175px}.item-transaksi-terbaru{gap:8px}.item-transaksi-terbaru>.nominal{font-size:9px}.target-ringkas-atas{align-items:flex-start;flex-direction:column}.target-ringkas-atas strong{text-align:left}}
+
+
+/* Spending card — tata letak mengikuti referensi */
+.panel-donat{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.panel-donat .judul-panel{margin-bottom:4px}
+.panel-donat .judul-panel h2{font-size:14px;letter-spacing:-.2px}
+.panel-donat .judul-panel p{font-size:10px}
+.panel-donat .label-kecil{white-space:nowrap}
+.panel-donat .area-donat{
+  min-height:174px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:12px 0 14px;
+}
+.panel-donat .donat-grafik{
+  width:132px;
+  height:132px;
+  flex:none;
+  filter:drop-shadow(0 5px 16px rgba(0,0,0,.24));
+}
+.panel-donat .donat-grafik:before{inset:14px;background:#111629}
+.panel-donat .donat-tengah{max-width:106px;gap:3px}
+.panel-donat .donat-tengah small{font-size:9px}
+.panel-donat .donat-tengah strong{font-size:15px;line-height:1.2}
+.panel-donat .donat-tengah span{font-size:8px}
+.panel-donat .legenda-donat{gap:0;margin-top:0}
+.panel-donat .item-legenda-donat{
+  min-height:32px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:7px 2px;
+  border-top:1px solid #252d43;
+  font-size:9px;
+}
+.panel-donat .item-legenda-donat span{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  color:#9ba8c0;
+  font-size:9px;
+}
+.panel-donat .item-legenda-donat i{
+  width:8px;height:8px;border-radius:2px;flex:none;
+}
+.panel-donat .item-legenda-donat b{
+  color:#edf2ff;
+  font-size:9px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.panel-donat .donat-kosong{width:132px;height:132px}
+@media(max-width:720px){
+  .panel-donat .area-donat{min-height:160px}
+  .panel-donat .donat-grafik{width:140px;height:140px}
+  .panel-donat .donat-kosong{width:140px;height:140px}
+}
