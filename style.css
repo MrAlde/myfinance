@@ -409,3 +409,6 @@ input::placeholder,textarea::placeholder{color:#71809b}
   -webkit-text-fill-color:transparent;
   font-weight:900;
 }
+
+/* Logo nama pemilik */
+.logo-kecil{font-size:10px;letter-spacing:-.5px;white-space:nowrap}
