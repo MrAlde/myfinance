@@ -16,6 +16,8 @@ let pengguna = null;
 let transaksi = [];
 let targetTabungan = [];
 let semuaKategori = [];
+let filterRincianLaporan = "";
+let catatanBulananId = null;
 let modeDaftar = false;
 let pesanTimer;
 
@@ -118,11 +120,12 @@ async function hapusKategori(id) {
 }
 function bukaHalaman(nama) {
   document.querySelectorAll(".nav-item").forEach((tombol) => tombol.classList.toggle("aktif", tombol.dataset.halaman === nama));
-  ["ringkasan", "transaksi", "tabungan", "kategori"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
-  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan", kategori: "Kelola kategori" })[nama];
+  ["ringkasan", "transaksi", "tabungan", "kategori", "laporan"].forEach((halaman) => $("#halaman-" + halaman).classList.toggle("tersembunyi", halaman !== nama));
+  $("#judul-halaman").textContent = ({ ringkasan: "Ringkasan keuangan", transaksi: "Daftar transaksi", tabungan: "Target tabungan", kategori: "Kelola kategori", laporan: "Laporan keuangan" })[nama];
   if (nama === "transaksi") gambarDaftarTransaksi();
   if (nama === "tabungan") gambarTarget();
   if (nama === "kategori") gambarKelolaKategori();
+  if (nama === "laporan") { siapkanPeriodeLaporan(); gambarLaporan(); muatCatatanBulanan(); }
 }
 function tampilkanAplikasi(akun) {
   pengguna = akun;
@@ -252,6 +255,62 @@ async function hapusTransaksi(id) {
   beriPesan("Transaksi berhasil dihapus.");
   await muatSemuaData();
 }
+
+function siapkanPeriodeLaporan() {
+  if (!$("#periode-bulan").value) $("#periode-bulan").value = bulanIni();
+  if (!$("#bulan-catatan").value) $("#bulan-catatan").value = bulanIni();
+  const tahunAktif = Number($("#periode-bulan").value.slice(0,4)) || new Date().getFullYear();
+  const tahun = [...new Set([tahunAktif, ...transaksi.map((item) => Number(item.transaction_date.slice(0,4)))])].sort((a,b)=>b-a);
+  const pilih = $("#periode-tahun"), sebelumnya = pilih.value;
+  pilih.innerHTML = tahun.map((angka)=>`<option value="${angka}">${angka}</option>`).join("");
+  pilih.value = tahun.includes(Number(sebelumnya)) ? sebelumnya : String(tahunAktif);
+  $("#bulan-catatan").value = $("#periode-bulan").value || bulanIni();
+}
+function dataPeriodeLaporan() {
+  const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value;
+  return transaksi.filter(item=>mode==="bulanan"?item.transaction_date.startsWith(periode):item.transaction_date.startsWith(periode+"-"));
+}
+function gambarLaporan() {
+  const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value, data=dataPeriodeLaporan();
+  const masuk=data.filter(x=>x.transaction_type==="pemasukan").reduce((a,b)=>a+Number(b.amount),0);
+  const keluar=data.filter(x=>x.transaction_type==="pengeluaran").reduce((a,b)=>a+Number(b.amount),0);
+  $("#laporan-pemasukan").textContent=formatRupiah(masuk); $("#laporan-pengeluaran").textContent=formatRupiah(keluar);
+  $("#laporan-saldo").textContent=formatRupiah(masuk-keluar); $("#laporan-jumlah").textContent=data.length+" transaksi";
+  $("#pilih-periode-bulan").classList.toggle("tersembunyi",mode!=="bulanan");
+  $("#pilih-periode-tahun").classList.toggle("tersembunyi",mode!=="tahunan");
+  $("#ringkasan-tahunan").classList.toggle("tersembunyi",mode!=="tahunan");
+  const label=mode==="bulanan"?new Date(periode+"-01T00:00:00").toLocaleDateString("id-ID",{month:"long",year:"numeric"}):"Tahun "+periode;
+  $("#keterangan-periode-laporan").textContent="Periode: "+label;
+  const grup={};
+  data.forEach(item=>{const key=item.transaction_type+"|"+item.category;if(!grup[key])grup[key]={jenis:item.transaction_type,kategori:item.category,jumlah:0,total:0};grup[key].jumlah++;grup[key].total+=Number(item.amount);});
+  const rincian=Object.values(grup).sort((a,b)=>a.jenis.localeCompare(b.jenis)||b.total-a.total);
+  $("#rincian-kategori-laporan").innerHTML=rincian.length?`<table class="tabel"><thead><tr><th>JENIS</th><th>KATEGORI</th><th>JUMLAH TRANSAKSI</th><th>TOTAL</th></tr></thead><tbody>${rincian.map(x=>`<tr><td>${x.jenis==="pemasukan"?"Pemasukan":"Pengeluaran"}</td><td>${aman(x.kategori)}</td><td>${x.jumlah}</td><td class="nominal ${x.jenis==="pemasukan"?"masuk":"keluar"}">${formatRupiah(x.total)}</td></tr>`).join("")}</tbody></table>`:'<p class="kosong">Belum ada transaksi pada periode ini.</p>';
+  const terlihat=filterRincianLaporan?data.filter(x=>x.transaction_type===filterRincianLaporan):data;
+  $("#daftar-transaksi-laporan").innerHTML=buatTabel(terlihat,false);
+  if(mode==="tahunan"){
+    const perBulan=Array.from({length:12},(_,i)=>{const key=periode+"-"+String(i+1).padStart(2,"0"),list=data.filter(x=>x.transaction_date.startsWith(key));
+      const m=list.filter(x=>x.transaction_type==="pemasukan").reduce((a,b)=>a+Number(b.amount),0),k=list.filter(x=>x.transaction_type==="pengeluaran").reduce((a,b)=>a+Number(b.amount),0);
+      return {nama:new Date(Number(periode),i,1).toLocaleDateString("id-ID",{month:"long"}),m,k,s:m-k,n:list.length};});
+    $("#ringkasan-tahunan").innerHTML=`<h3 class="judul-tabel-laporan">Ringkasan setiap bulan</h3><table class="tabel"><thead><tr><th>BULAN</th><th>PEMASUKAN</th><th>PENGELUARAN</th><th>SELISIH</th><th>TRANSAKSI</th></tr></thead><tbody>${perBulan.map(x=>`<tr><td>${x.nama}</td><td class="nominal masuk">${formatRupiah(x.m)}</td><td class="nominal keluar">${formatRupiah(x.k)}</td><td>${formatRupiah(x.s)}</td><td>${x.n}</td></tr>`).join("")}</tbody></table>`;
+  }
+}
+async function muatCatatanBulanan(){
+  const [year,month]=$("#bulan-catatan").value.split("-").map(Number);
+  $("#status-catatan").textContent="Memuat catatan…";
+  const hasil=await db.from("monthly_notes").select("*").eq("user_id",pengguna.id).eq("note_year",year).eq("note_month",month).maybeSingle();
+  if(hasil.error){$("#status-catatan").textContent="Catatan gagal dimuat.";return beriPesan("Gagal memuat catatan: "+hasil.error.message,true);}
+  catatanBulananId=hasil.data?.id||null;$("#isi-catatan-bulanan").value=hasil.data?.content||"";
+  $("#status-catatan").textContent=hasil.data?"Terakhir disimpan: "+new Date(hasil.data.updated_at).toLocaleString("id-ID"):"Belum ada catatan untuk bulan ini.";
+}
+async function simpanCatatanBulanan(){
+  const [note_year,note_month]=$("#bulan-catatan").value.split("-").map(Number),content=$("#isi-catatan-bulanan").value,tombol=$("#simpan-catatan");
+  tombol.disabled=true;tombol.textContent="Menyimpan…";
+  const hasil=await db.from("monthly_notes").upsert({user_id:pengguna.id,note_year,note_month,content,updated_at:new Date().toISOString()},{onConflict:"user_id,note_year,note_month"}).select().single();
+  tombol.disabled=false;tombol.textContent="Simpan catatan";
+  if(hasil.error)return beriPesan("Catatan gagal disimpan: "+hasil.error.message,true);
+  catatanBulananId=hasil.data.id;$("#status-catatan").textContent="Tersimpan pada "+new Date(hasil.data.updated_at).toLocaleString("id-ID");beriPesan("Catatan bulanan berhasil disimpan.");
+}
+
 function bukaDialogTarget(target = null) {
   $("#form-target").reset();
   $("#id-target").value = target?.id || "";
@@ -323,6 +382,13 @@ $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
 document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.addEventListener("change", () => tampilkanKategori(radio.value)));
 $("#form-kategori").addEventListener("submit", tambahKategori);
+$("#jenis-laporan").addEventListener("change", gambarLaporan);
+$("#periode-bulan").addEventListener("change", gambarLaporan);
+$("#periode-tahun").addEventListener("change", gambarLaporan);
+$("#bulan-catatan").addEventListener("change", muatCatatanBulanan);
+$("#simpan-catatan").addEventListener("click", simpanCatatanBulanan);
+$("#reset-filter-laporan").addEventListener("click",()=>{filterRincianLaporan="";gambarLaporan();});
+document.querySelectorAll("[data-filter-laporan]").forEach(button=>button.addEventListener("click",()=>{filterRincianLaporan=filterRincianLaporan===button.dataset.filterLaporan?"":button.dataset.filterLaporan;gambarLaporan();}));
 ["cari-transaksi", "filter-jenis", "filter-bulan"].forEach((id) => $("#" + id).addEventListener("input", gambarDaftarTransaksi));
 document.body.addEventListener("click", (event) => {
   const ubah = event.target.closest("[data-ubah]");
