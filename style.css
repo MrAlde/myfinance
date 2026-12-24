@@ -27,3 +27,15 @@ body{background:linear-gradient(135deg,#f2f5f2 0%,#edf2ee 48%,#f7f8f5 100%);colo
 .nav-item:focus-visible,.tombol:focus-visible,.ikon-tombol:focus-visible{outline:3px solid #6acb98;outline-offset:3px}
 .kartu-masuk{border:1px solid #e4ece5;box-shadow:0 28px 90px #0b39241a}.logo-besar{color:#0b5038}.logo-besar span{color:#d5ad5f}
 @media(max-width:720px){.sisi{background:linear-gradient(90deg,#071b14,#0d3022);box-shadow:0 -8px 28px #071b1426}.nav-item{color:#a7b9ae}.nav-item.aktif{background:linear-gradient(145deg,#0c875b,#096746);color:#fff}.isi{padding-top:24px}.kepala h1{font-size:23px}.kartu-saldo{padding:22px}.kisi-ringkasan{gap:9px}.kartu-stat{padding:14px 11px}.kartu-stat strong{font-size:15px}.panel{padding:16px}}
+
+/* Grafik 12 bulan */
+.grafik-batang{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.kelompok-batang{gap:3px}
+.batang{width:min(13px,42%)}
+.bulan-batang{font-size:8px}
+@media(max-width:720px){
+  .grafik-batang{gap:3px;padding-left:0;padding-right:0}
+  .kelompok-batang{gap:2px}
+  .batang{width:min(9px,44%)}
+  .bulan-batang{font-size:7px}
+}
