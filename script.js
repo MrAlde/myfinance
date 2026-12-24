@@ -480,7 +480,6 @@ $("#tambah-transaksi").addEventListener("click", () => bukaDialogTransaksi());
 $("#tambah-target").addEventListener("click", () => bukaDialogTarget());
 $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
-$("#atur-saldo-awal").addEventListener("click", bukaDialogSaldoAwal);
 $("#form-saldo-awal").addEventListener("submit", simpanSaldoAwal);
 document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.addEventListener("change", () => tampilkanKategori(radio.value)));
 $("#form-kategori").addEventListener("submit", tambahKategori);
