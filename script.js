@@ -5,8 +5,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (pemilih) => document.querySelector(pemilih);
 const formatRupiah = (nilai) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(nilai || 0));
 const formatTanggal = (nilai) => new Date(nilai + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-const bulanIni = () => new Date().toISOString().slice(0, 7);
-const tanggalIni = () => new Date().toISOString().slice(0, 10);
+const bulanIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const tanggalIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const kategori = {
   pemasukan: ["Gaji", "Usaha", "Bonus", "Investasi", "Hadiah", "Lainnya"],
   pengeluaran: ["Makanan", "Transportasi", "Belanja", "Tagihan", "Tempat tinggal", "Kesehatan", "Pendidikan", "Hiburan", "Keluarga", "Lainnya"]
@@ -95,7 +95,7 @@ function gambarGrafik() {
     const tanggal = new Date();
     tanggal.setDate(1);
     tanggal.setMonth(tanggal.getMonth() - i);
-    const kunci = tanggal.toISOString().slice(0, 7);
+    const kunci = `${tanggal.getFullYear()}-${String(tanggal.getMonth() + 1).padStart(2, "0")}`;
     const daftar = transaksi.filter((item) => item.transaction_date.slice(0, 7) === kunci);
     bulan.push({
       nama: tanggal.toLocaleDateString("id-ID", { month: "short" }),
