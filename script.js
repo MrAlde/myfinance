@@ -483,6 +483,7 @@ async function hapusTarget(id) {
 
 $("#form-masuk").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (modeDaftar) { $("#pesan-masuk").textContent = "Pendaftaran akun baru dinonaktifkan."; return; }
   const tombol = $("#tombol-masuk");
   tombol.disabled = true;
   tombol.textContent = modeDaftar ? "Membuat akun…" : "Memeriksa…";
@@ -499,14 +500,7 @@ $("#form-masuk").addEventListener("submit", async (event) => {
   }
   if (hasil.data.user) tampilkanAplikasi(hasil.data.user);
 });
-$("#alih-mode").addEventListener("click", () => {
-  modeDaftar = !modeDaftar;
-  $("#judul-masuk").textContent = modeDaftar ? "Buat akun baru" : "Selamat datang kembali";
-  $("#tombol-masuk").textContent = modeDaftar ? "Buat akun" : "Masuk";
-  $("#teks-alih").textContent = modeDaftar ? "Sudah memiliki akun?" : "Belum memiliki akun?";
-  $("#alih-mode").textContent = modeDaftar ? "Masuk" : "Buat akun";
-  $("#pesan-masuk").textContent = "";
-});
+// Pendaftaran publik dinonaktifkan pada antarmuka aplikasi pribadi.
 $("#tombol-keluar").addEventListener("click", async () => {
   const hasil = await db.auth.signOut();
   if (hasil.error) return beriPesan("Tidak dapat keluar: " + hasil.error.message, true);
