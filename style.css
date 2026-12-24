@@ -337,3 +337,55 @@ input::placeholder,textarea::placeholder{color:#71809b}
 .kartu-saldo-bawaan-laporan strong{font:800 22px Manrope,sans-serif;color:#effffb}
 .kartu-saldo-bawaan-laporan span{font-size:10px;color:#a5c9c1}
 .ikon-saldo-bawaan{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#ffffff16;color:#5de2bd;font-size:22px}
+
+
+/* HALAMAN MASUK — tema malam zamrud yang ringkas */
+.layar-masuk{
+  background:
+    radial-gradient(ellipse at 18% 12%,rgba(16,185,129,.16),transparent 38%),
+    radial-gradient(ellipse at 88% 88%,rgba(20,184,166,.12),transparent 34%),
+    #080e1b;
+  color:#f3f7fb;
+}
+.kartu-masuk{
+  width:min(100%,440px);
+  padding:38px;
+  border:1px solid rgba(148,163,184,.18);
+  border-radius:20px;
+  background:linear-gradient(155deg,#121c2e 0%,#0e1728 100%);
+  box-shadow:0 28px 90px rgba(0,0,0,.38);
+  backdrop-filter:blur(14px);
+}
+.logo-besar{color:#f3f7fb;margin-bottom:25px}
+.logo-besar span{color:#21d4a0}
+.kartu-masuk .label-atas{color:#6dd8b5}
+.kartu-masuk h1{color:#f7fafc;font-size:26px;letter-spacing:-.8px}
+.kartu-masuk .teks-redup{color:#aab7c9}
+.form-masuk label{color:#d5deea}
+.form-masuk input{
+  height:47px;
+  border:1px solid #33435b;
+  border-radius:10px;
+  background:#0a1221;
+  color:#f8fafc;
+  caret-color:#21d4a0;
+}
+.form-masuk input::placeholder{color:#718096}
+.form-masuk input:focus{
+  border-color:#19bd91;
+  box-shadow:0 0 0 3px rgba(25,189,145,.14);
+}
+.kartu-masuk .utama{
+  background:linear-gradient(110deg,#10b981,#0d9488);
+  color:#fff;
+  box-shadow:0 8px 22px rgba(16,185,129,.2);
+}
+.kartu-masuk .utama:hover{background:linear-gradient(110deg,#0da675,#0f827b)}
+.kartu-masuk .alih-masuk{color:#aab7c9}
+.kartu-masuk .tombol-teks{color:#4de0b2}
+.kartu-masuk .catatan-privasi{color:#8492a6}
+.kartu-masuk .pesan-form{color:#fda4af}
+@media(max-width:520px){
+  .layar-masuk{padding:16px}
+  .kartu-masuk{padding:30px 24px;border-radius:17px}
+}
