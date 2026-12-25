@@ -680,12 +680,28 @@ function gambarAnggaran() {
   }).join("");
 }
 function isiFormAnggaran(id) {
-  const item = anggaranBulanan.find(x => x.id === id);
-  if (!item) return;
-  $("#kategori-anggaran").value = item.category;
-  $("#nominal-anggaran").value = item.limit_amount;
-  $("#form-anggaran").dataset.editId = item.id;
-  $("#form-anggaran").querySelector('button[type="submit"]').textContent = "Simpan perubahan";
+  const item = anggaranBulanan.find(x => String(x.id) === String(id));
+  if (!item) {
+    beriPesan("Data anggaran tidak ditemukan. Muat ulang halaman lalu coba lagi.", true);
+    return;
+  }
+  const form = $("#form-anggaran");
+  const kategori = $("#kategori-anggaran");
+  const nominal = $("#nominal-anggaran");
+  const tombol = form?.querySelector('button[type="submit"]');
+  if (!form || !kategori || !nominal || !tombol) {
+    beriPesan("Form ubah anggaran tidak ditemukan. Muat ulang halaman.", true);
+    return;
+  }
+  if (![...kategori.options].some(option => option.value === item.category)) {
+    beriPesan("Kategori anggaran tidak tersedia. Periksa kategori pengeluaran.", true);
+    return;
+  }
+  kategori.value = item.category;
+  nominal.value = formatNominalInput(item.limit_amount);
+  form.dataset.editId = String(item.id);
+  tombol.textContent = "Simpan perubahan";
+  nominal.focus();
 }
 async function simpanAnggaran(event) {
   event.preventDefault();
@@ -921,8 +937,16 @@ document.body.addEventListener("click", (event) => {
   if (ubahKat) ubahKategori(ubahKat.dataset.ubahKategori);
   if (hapusKat) hapusKategori(hapusKat.dataset.hapusKategori);
   if (hapusBudget) hapusAnggaran(hapusBudget.dataset.hapusAnggaran);
-  if (ubahBudget) isiFormAnggaran(ubahBudget.dataset.ubahAnggaran);
+
 });
+$("#daftar-anggaran").addEventListener("click", (event) => {
+  const tombolUbah = event.target.closest("button[data-ubah-anggaran]");
+  if (!tombolUbah) return;
+  event.preventDefault();
+  event.stopPropagation();
+  isiFormAnggaran(tombolUbah.dataset.ubahAnggaran);
+});
+
 document.querySelectorAll("[data-tutup]").forEach((tombol) => tombol.addEventListener("click", () => $("#" + tombol.dataset.tutup).close()));
 
 db.auth.getSession()
