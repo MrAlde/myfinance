@@ -680,3 +680,36 @@ input::placeholder,textarea::placeholder{color:#71809b}
 #dialog-transfer-tabungan input,#dialog-transfer-tabungan select{width:100%;height:42px;border:1px solid #2a3550;border-radius:9px;padding:0 12px;background:#0c1324;color:#eef3ff}
 #dialog-transfer-tabungan .teks-redup{font-size:11px;line-height:1.65;color:#aab7c9}#terkumpul-target[readonly]{opacity:.7;cursor:not-allowed}
 @media(max-width:600px){.judul-riwayat-transfer{align-items:flex-start}.judul-riwayat-transfer .tombol{width:100%}.saldo-rekening-tabungan strong{font-size:22px}}
+
+/* PERAPIAN DONAT DASHBOARD — nominal tetap satu baris */
+.panel-donat .donat-tengah{
+  width:calc(100% - 22px);
+  max-width:none;
+  min-width:0;
+  gap:4px;
+}
+.panel-donat .donat-tengah strong{
+  display:block;
+  width:100%;
+  max-width:none;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  font-size:clamp(10px,1.05vw,13px);
+  line-height:1.15;
+  letter-spacing:-.45px;
+  font-variant-numeric:tabular-nums;
+}
+.panel-donat .donat-tengah small{
+  font-size:9px;
+  white-space:nowrap;
+}
+.panel-donat .donat-tengah span{
+  font-size:8px;
+  white-space:nowrap;
+}
+@media(max-width:720px){
+  .panel-donat .donat-tengah strong{
+    font-size:clamp(11px,3.1vw,13px);
+  }
+}
