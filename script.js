@@ -690,7 +690,7 @@ function isiFormAnggaran(id) {
 async function simpanAnggaran(event) {
   event.preventDefault();
   const bulan = $("#bulan-anggaran").value, category = $("#kategori-anggaran").value;
-  const limit_amount = Number($("#nominal-anggaran").value);
+  const limit_amount = Number($("#nominal-anggaran").value.replace(/\D/g, ""));
   if (!bulan || !category || !Number.isFinite(limit_amount) || limit_amount <= 0) return beriPesan("Lengkapi bulan, kategori, dan batas anggaran yang benar.",true);
   const form = $("#form-anggaran"), tombol = form.querySelector('button[type="submit"]');
   tombol.disabled = true;
