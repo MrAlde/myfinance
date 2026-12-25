@@ -182,7 +182,7 @@
       <div class="dialog-kepala"><div><p class="label-atas">CATAT KEUANGAN</p><h2 id="judul-dialog-transaksi">Tambah transaksi</h2></div><button type="button" class="tutup-dialog" data-tutup="dialog-transaksi">×</button></div>
       <input id="id-transaksi" type="hidden">
       <div class="pilihan-jenis"><label><input type="radio" name="jenis" value="pemasukan" checked><span>↙ Pemasukan</span></label><label><input type="radio" name="jenis" value="pengeluaran"><span>↗ Pengeluaran</span></label></div>
-      <label for="nominal">Nominal (Rupiah)</label><input id="nominal" type="number" min="1" step="1" placeholder="Contoh: 150000" required>
+      <label for="nominal">Nominal (Rupiah)</label><input id="nominal" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 150.000" aria-describedby="bantuan-nominal" required>
       <div class="dua-kolom">
         <div><label for="kategori">Kategori</label><select id="kategori" required></select></div>
         <div><label for="tanggal-transaksi">Tanggal</label><input id="tanggal-transaksi" type="date" required></div>
