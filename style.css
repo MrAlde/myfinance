@@ -593,3 +593,34 @@ input::placeholder,textarea::placeholder{color:#71809b}
     font-size: 7px;
   }
 }
+
+/* MOBILE NAVIGATION — tampilkan seluruh 6 menu termasuk Laporan */
+@media (max-width: 720px) {
+  .sisi {
+    height: calc(72px + env(safe-area-inset-bottom));
+    padding-top: 5px;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+  }
+  .navigasi {
+    height: 100%;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 2px;
+  }
+  .nav-item {
+    min-width: 0;
+    width: 100%;
+    padding: 4px 0;
+    gap: 3px;
+    font-size: 7px;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .nav-item span {
+    width: auto;
+    font-size: 15px;
+    line-height: 1;
+  }
+}
