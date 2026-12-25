@@ -20,7 +20,6 @@ let pengaturanKeuangan = { opening_balance: 0, opening_date: tanggalIni() };
 let semuaKategori = [];
 let filterRincianLaporan = "";
 let catatanBulananId = null;
-let modeDaftar = false;
 let pesanTimer;
 
 function beriPesan(teks, gagal = false) {
@@ -615,24 +614,27 @@ async function hapusTarget(id) {
 
 $("#form-masuk").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (modeDaftar) { $("#pesan-masuk").textContent = "Pendaftaran akun baru dinonaktifkan."; return; }
   const tombol = $("#tombol-masuk");
+  const pesan = $("#pesan-masuk");
   tombol.disabled = true;
-  tombol.textContent = modeDaftar ? "Membuat akun…" : "Memeriksa…";
-  $("#pesan-masuk").textContent = "";
+  tombol.textContent = "Memeriksa…";
+  pesan.textContent = "";
   const email = $("#email").value.trim();
   const password = $("#kata-sandi").value;
-  const hasil = modeDaftar ? await db.auth.signUp({ email, password }) : await db.auth.signInWithPassword({ email, password });
-  tombol.disabled = false;
-  tombol.textContent = modeDaftar ? "Buat akun" : "Masuk";
-  if (hasil.error) return $("#pesan-masuk").textContent = hasil.error.message;
-  if (modeDaftar && !hasil.data.session) {
-    $("#pesan-masuk").textContent = "Akun berhasil dibuat. Periksa surel untuk mengonfirmasi pendaftaran sebelum masuk.";
-    return;
+  try {
+    const hasil = await db.auth.signInWithPassword({ email, password });
+    if (hasil.error) {
+      pesan.textContent = "Email atau kata sandi tidak sesuai. Periksa kembali lalu coba lagi.";
+      return;
+    }
+    if (hasil.data.user) tampilkanAplikasi(hasil.data.user);
+  } catch (error) {
+    pesan.textContent = "Login belum berhasil. Periksa koneksi internet lalu coba kembali.";
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = "Masuk";
   }
-  if (hasil.data.user) tampilkanAplikasi(hasil.data.user);
 });
-// Pendaftaran publik dinonaktifkan pada antarmuka aplikasi pribadi.
 $("#tombol-keluar").addEventListener("click", async () => {
   const hasil = await db.auth.signOut();
   if (hasil.error) return beriPesan("Tidak dapat keluar: " + hasil.error.message, true);
