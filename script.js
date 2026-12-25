@@ -726,11 +726,14 @@ $("#form-masuk").addEventListener("submit", async (event) => {
     tombol.textContent = "Masuk";
   }
 });
-$("#tombol-keluar").addEventListener("click", async () => {
+async function prosesKeluar() {
+  if (!confirm("Yakin ingin keluar dari akun MyFinance?")) return;
   const hasil = await db.auth.signOut();
-  if (hasil.error) return beriPesan("Tidak dapat keluar: " + hasil.error.message, true);
+  if (hasil.error) return beriPesan("Tidak dapat keluar. Silakan coba lagi.", true);
   tampilkanMasuk();
-});
+}
+$("#tombol-keluar").addEventListener("click", prosesKeluar);
+$("#tombol-keluar-mobile").addEventListener("click", prosesKeluar);
 document.querySelectorAll(".nav-item").forEach((tombol) => tombol.addEventListener("click", () => bukaHalaman(tombol.dataset.halaman)));
 document.querySelectorAll("[data-buka]").forEach((tombol) => tombol.addEventListener("click", () => bukaHalaman(tombol.dataset.buka)));
 $("#tambah-cepat").addEventListener("click", () => bukaDialogTransaksi());
