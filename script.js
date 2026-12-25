@@ -25,6 +25,12 @@ function pasangFormatNominal(input) {
 const formatTanggal = (nilai) => new Date(nilai + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 const bulanIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const tanggalIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function tanggalSebelum(tanggal) {
+  const [tahun, bulan, hari] = tanggal.split("-").map(Number);
+  const d = new Date(Date.UTC(tahun, bulan - 1, hari));
+  d.setUTCDate(d.getUTCDate() - 1);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
 const kategoriBawaan = {
   pemasukan: ["Gaji", "Usaha", "Bonus", "Investasi", "Hadiah", "Lainnya"],
   pengeluaran: ["Makanan", "Transportasi", "Belanja", "Tagihan", "Tempat tinggal", "Kesehatan", "Pendidikan", "Hiburan", "Keluarga", "Lainnya"]
@@ -299,7 +305,7 @@ async function simpanSaldoAwal(event) {
 
 function ringkasanBulan() {
   const bulan = bulanIni();
-  const data = transaksi.filter((item) => item.transaction_date.slice(0, 7) === bulan);
+  const data = transaksi.filter((item) => item.transaction_date >= pengaturanKeuangan.opening_date && item.transaction_date.slice(0, 7) === bulan);
   const masuk = data.filter((item) => item.transaction_type === "pemasukan").reduce((jumlah, item) => jumlah + Number(item.amount), 0);
   const keluar = data.filter((item) => item.transaction_type === "pengeluaran").reduce((jumlah, item) => jumlah + Number(item.amount), 0);
   return { data, masuk, keluar, saldo: masuk - keluar };
@@ -442,6 +448,7 @@ async function simpanTransaksi(event) {
   if (!kategori) return beriPesan("Pilih kategori transaksi.", true);
   if (!tanggal || Number.isNaN(Date.parse(tanggal + "T00:00:00"))) return beriPesan("Pilih tanggal transaksi yang valid.", true);
   if (tanggal > tanggalIni()) return beriPesan("Tanggal transaksi tidak boleh di masa depan.", true);
+  if (tanggal < pengaturanKeuangan.opening_date) return beriPesan("Tanggal transaksi tidak boleh sebelum tanggal saldo awal (" + formatTanggal(pengaturanKeuangan.opening_date) + ").", true);
   const data = {
     user_id: pengguna.id,
     transaction_type: jenis.value,
@@ -501,7 +508,7 @@ function siapkanPeriodeLaporan() {
 }
 function dataPeriodeLaporan() {
   const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value;
-  return transaksi.filter(item=>mode==="bulanan"?item.transaction_date.startsWith(periode):item.transaction_date.startsWith(periode+"-"));
+  return transaksi.filter(item=>item.transaction_date >= pengaturanKeuangan.opening_date && (mode==="bulanan"?item.transaction_date.startsWith(periode):item.transaction_date.startsWith(periode+"-")));
 }
 function gambarLaporan() {
   const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value, data=dataPeriodeLaporan();
@@ -510,7 +517,7 @@ function gambarLaporan() {
   const saldoSebelumnya = saldoAwalTersedia ? Number(pengaturanKeuangan.opening_balance || 0) +
     transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
       .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0) +
-    dampakTransferSampai(new Date(new Date(awalPeriode + "T00:00:00").getTime() - 86400000).toISOString().slice(0,10)) : null;
+    dampakTransferSampai(tanggalSebelum(awalPeriode)) : null;
   $("#laporan-saldo-awal").textContent = saldoAwalTersedia ? formatRupiah(saldoSebelumnya) : "Belum tersedia";
   const tanggalSebelumnya = new Date(awalPeriode + "T00:00:00");
   tanggalSebelumnya.setDate(0);
