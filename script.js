@@ -367,11 +367,16 @@ function ikonKategori(nama, jenis) {
 function gambarDonatPengeluaran(data) {
   const warna = ["#22d3a6","#4f9cf9","#a78bfa","#f6bd60","#fb7185","#38bdf8","#f97316","#84cc16"];
   const total = data.reduce((sum,item) => sum + Number(item.amount), 0);
-  const grup = {};
-  data.forEach(item => grup[item.category] = (grup[item.category] || 0) + Number(item.amount));
-  const urut = Object.entries(grup).sort((a,b) => b[1] - a[1]);
+  const grup = new Map();
+  data.forEach(item => {
+    const nama = String(item.category || "Tanpa kategori");
+    grup.set(nama, (grup.get(nama) || 0) + Number(item.amount));
+  });
+  const urut = [...grup.entries()].sort((a,b) => b[1] - a[1]);
   const daftar = urut.slice(0,7);
-  if (urut.length > 7) daftar.push(["Lainnya", urut.slice(7).reduce((s,x) => s + x[1], 0)]);
+  if (urut.length > 7) {
+    daftar.push(["Kategori lain (gabungan)", urut.slice(7).reduce((s,x) => s + x[1], 0)]);
+  }
   if (!total) {
     $("#grafik-donat").innerHTML = "<div class='donat-kosong'>Belum ada<br>pengeluaran</div>";
     $("#legenda-donat").innerHTML = "<p class='kosong'>Catat pengeluaran untuk melihat komposisi kategori.</p>";
@@ -413,7 +418,7 @@ function gambarGrafik() {
     });
   }
   const puncak = Math.max(...bulan.flatMap((item) => [item.masuk, item.keluar]), 1);
-  $("#grafik-batang").innerHTML = bulan.map((item) => `<div class="kelompok-batang"><i class="batang masuk" title="Pemasukan: ${formatRupiah(item.masuk)}" style="height:${Math.max(item.masuk / puncak * 100, item.masuk ? 4 : 1)}%"></i><i class="batang keluar" title="Pengeluaran: ${formatRupiah(item.keluar)}" style="height:${Math.max(item.keluar / puncak * 100, item.keluar ? 4 : 1)}%"></i><span class="bulan-batang">${aman(item.nama)}</span></div>`).join("");
+  $("#grafik-batang").innerHTML = bulan.map((item) => `<div class="kelompok-batang"><i class="batang masuk" title="Pemasukan: ${formatRupiah(item.masuk)}" style="height:${item.masuk ? Math.max(item.masuk / puncak * 100, 4) : 0}%;${item.masuk ? "" : "min-height:0;visibility:hidden;"}"></i><i class="batang keluar" title="Pengeluaran: ${formatRupiah(item.keluar)}" style="height:${item.keluar ? Math.max(item.keluar / puncak * 100, 4) : 0}%;${item.keluar ? "" : "min-height:0;visibility:hidden;"}"></i><span class="bulan-batang">${aman(item.nama)}</span></div>`).join("");
 }
 function buatTabel(data, denganAksi = true) {
   if (!data.length) return '<p class="kosong">Belum ada transaksi yang tercatat.</p>';
