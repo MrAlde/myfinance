@@ -225,7 +225,7 @@ async function simpanSaldoAwal(event) {
   const opening_balance = Number($("#nominal-saldo-awal").value);
   const opening_date = $("#tanggal-saldo-awal").value;
   if (!pengguna?.id) return beriPesan("Sesi masuk tidak ditemukan. Silakan masuk kembali.", true);
-  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(opening_date)) {
+  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(opening_date)) {
     return beriPesan("Periksa nominal dan tanggal saldo awal.", true);
   }
   const tombol = $("#form-saldo-awal").querySelector('button[type="submit"]');
