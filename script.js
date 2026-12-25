@@ -370,28 +370,56 @@ function bukaDialogTransaksi(item = null) {
 }
 async function simpanTransaksi(event) {
   event.preventDefault();
+  const form = $("#form-transaksi");
+  const tombol = form.querySelector('button[type="submit"]');
+  if (tombol.disabled) return;
   const id = $("#id-transaksi").value;
+  const jenis = document.querySelector('input[name="jenis"]:checked');
+  const tanggal = $("#tanggal-transaksi").value;
+  const nominal = Number($("#nominal").value);
+  const kategori = $("#kategori").value.trim();
+  if (!jenis) return beriPesan("Pilih jenis transaksi terlebih dahulu.", true);
+  if (!Number.isFinite(nominal) || nominal <= 0) return beriPesan("Nominal harus lebih dari nol.", true);
+  if (!kategori) return beriPesan("Pilih kategori transaksi.", true);
+  if (!tanggal || Number.isNaN(Date.parse(tanggal + "T00:00:00"))) return beriPesan("Pilih tanggal transaksi yang valid.", true);
   const data = {
     user_id: pengguna.id,
-    transaction_type: document.querySelector('input[name="jenis"]:checked').value,
-    amount: Number($("#nominal").value),
-    category: $("#kategori").value,
-    transaction_date: $("#tanggal-transaksi").value,
+    transaction_type: jenis.value,
+    amount: nominal,
+    category: kategori,
+    transaction_date: tanggal,
     description: $("#keterangan").value.trim()
   };
-  if (!Number.isFinite(data.amount) || data.amount <= 0) return beriPesan("Nominal harus lebih dari nol.", true);
-  const hasil = id ? await db.from("transactions").update(data).eq("id", id) : await db.from("transactions").insert(data);
-  if (hasil.error) return beriPesan("Transaksi gagal disimpan: " + hasil.error.message, true);
-  $("#dialog-transaksi").close();
-  beriPesan(id ? "Transaksi berhasil diperbarui." : "Transaksi berhasil disimpan.");
-  await muatSemuaData();
+  tombol.disabled = true;
+  const teksTombol = tombol.textContent;
+  tombol.textContent = "Menyimpan…";
+  try {
+    const hasil = id
+      ? await db.from("transactions").update(data).eq("id", id).eq("user_id", pengguna.id).select("id").maybeSingle()
+      : await db.from("transactions").insert(data).select("id").single();
+    if (hasil.error) throw hasil.error;
+    if (!hasil.data?.id) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk diubah.");
+    $("#dialog-transaksi").close();
+    beriPesan(id ? "Transaksi berhasil diperbarui." : "Transaksi berhasil disimpan.");
+    await muatSemuaData();
+  } catch (error) {
+    beriPesan("Transaksi gagal disimpan: " + error.message, true);
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = teksTombol;
+  }
 }
 async function hapusTransaksi(id) {
   if (!confirm("Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.")) return;
-  const hasil = await db.from("transactions").delete().eq("id", id);
-  if (hasil.error) return beriPesan("Transaksi gagal dihapus: " + hasil.error.message, true);
-  beriPesan("Transaksi berhasil dihapus.");
-  await muatSemuaData();
+  try {
+    const hasil = await db.from("transactions").delete().eq("id", id).eq("user_id", pengguna.id).select("id");
+    if (hasil.error) throw hasil.error;
+    if (!hasil.data?.length) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
+    beriPesan("Transaksi berhasil dihapus.");
+    await muatSemuaData();
+  } catch (error) {
+    beriPesan("Transaksi gagal dihapus: " + error.message, true);
+  }
 }
 
 function siapkanPeriodeLaporan() {
