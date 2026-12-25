@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=donut-amount-fit-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="script.js?v=opening-balance-copy-1" defer></script>
+  <script src="script.js?v=budget-nominal-format-2" defer></script>
 </head>
 <body>
   <div id="pemberitahuan" class="pemberitahuan" role="status"></div>
@@ -125,7 +125,7 @@
           <form id="form-anggaran" class="form-kategori form-anggaran">
             <div><label for="bulan-anggaran">Bulan anggaran</label><input id="bulan-anggaran" type="month" required></div>
             <div><label for="kategori-anggaran">Kategori pengeluaran</label><select id="kategori-anggaran" required></select></div>
-            <div><label for="nominal-anggaran">Batas anggaran (Rp)</label><input id="nominal-anggaran" type="number" min="1" step="1" placeholder="Contoh: 2000000" required></div>
+            <div><label for="nominal-anggaran">Batas anggaran (Rp)</label><input id="nominal-anggaran" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 2.000.000" required></div>
             <button class="tombol utama" type="submit">＋ Simpan anggaran</button>
           </form>
           <div id="daftar-anggaran" class="daftar-anggaran"><p class="kosong">Pilih bulan untuk melihat anggaran.</p></div>
