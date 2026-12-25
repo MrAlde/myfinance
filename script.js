@@ -224,18 +224,30 @@ async function simpanSaldoAwal(event) {
   event.preventDefault();
   const opening_balance = Number($("#nominal-saldo-awal").value);
   const opening_date = $("#tanggal-saldo-awal").value;
-  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !opening_date) return beriPesan("Periksa nominal dan tanggal saldo awal.", true);
+  if (!pengguna?.id) return beriPesan("Sesi masuk tidak ditemukan. Silakan masuk kembali.", true);
+  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(opening_date)) {
+    return beriPesan("Periksa nominal dan tanggal saldo awal.", true);
+  }
   const tombol = $("#form-saldo-awal").querySelector('button[type="submit"]');
-  tombol.disabled = true; tombol.textContent = "Menyimpan…";
-  const hasil = await db.from("user_finance_settings").upsert({
-    user_id: pengguna.id, opening_balance, opening_date, updated_at: new Date().toISOString()
-  }, { onConflict: "user_id" }).select("opening_balance,opening_date").single();
-  tombol.disabled = false; tombol.textContent = "Simpan saldo awal";
-  if (hasil.error) return beriPesan("Saldo awal gagal disimpan: " + hasil.error.message, true);
-  pengaturanKeuangan = hasil.data;
-  $("#dialog-saldo-awal").close();
-  gambarRingkasan();
-  beriPesan("Saldo awal berhasil disimpan. Saldo berjalan sudah diperbarui.");
+  if (tombol.disabled) return;
+  tombol.disabled = true;
+  const teksTombol = tombol.textContent;
+  tombol.textContent = "Menyimpan…";
+  try {
+    const hasil = await db.from("user_finance_settings").upsert({
+      user_id: pengguna.id, opening_balance, opening_date, updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" }).select("opening_balance,opening_date").single();
+    if (hasil.error) throw hasil.error;
+    pengaturanKeuangan = hasil.data;
+    $("#dialog-saldo-awal").close();
+    await muatSemuaData();
+    beriPesan("Saldo awal berhasil disimpan. Saldo, anggaran, dan laporan sudah diperbarui.");
+  } catch (error) {
+    beriPesan("Saldo awal gagal disimpan: " + (error.message || "Terjadi kesalahan."), true);
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = teksTombol;
+  }
 }
 
 function ringkasanBulan() {
