@@ -658,3 +658,13 @@ input::placeholder,textarea::placeholder{color:#71809b}
     line-height: 1 !important;
   }
 }
+
+
+/* Tombol logout khusus layar kecil */
+.aksi-kepala{display:flex;align-items:center;gap:9px}
+.tombol-keluar-mobile{display:none;width:40px;height:40px;flex:0 0 40px;font-size:18px}
+@media(max-width:720px){
+  .aksi-kepala{gap:7px}
+  .tombol-keluar-mobile{display:inline-flex;background:#1a2940;color:#dce8f8;border:1px solid #2b3954}
+  .kepala{gap:8px}
+}
