@@ -48,6 +48,26 @@ let catatanBulananId = null;
 let pesanTimer;
 const transaksiSedangDihapus = new Set();
 
+function ambilKunciPermintaan(nama, payload) {
+  const signature = JSON.stringify(payload);
+  const storageKey = "myfinance:" + nama + ":pending";
+  try {
+    const tersimpan = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    if (tersimpan?.signature === signature && tersimpan?.key) return tersimpan.key;
+    const key = crypto.randomUUID();
+    sessionStorage.setItem(storageKey, JSON.stringify({ signature, key }));
+    return key;
+  } catch (_) {
+    return crypto.randomUUID();
+  }
+}
+function hapusKunciPermintaan(nama) {
+  try { sessionStorage.removeItem("myfinance:" + nama + ":pending"); } catch (_) {}
+}
+function pesanDataBelumTermuat(label) {
+  beriPesan(label + " sudah dikirim, tetapi data terbaru gagal dimuat. Jangan kirim ulang dulu; muat ulang halaman untuk memastikan hasilnya.", true);
+}
+
 function dampakTransferSampai(tanggal) {
   return transferTabungan.filter(item => item.transfer_date >= pengaturanKeuangan.opening_date && item.transfer_date <= tanggal)
     .reduce((total,item) => total + (item.transfer_type === "setoran" ? -1 : 1) * Number(item.amount),0);
@@ -228,35 +248,36 @@ function tampilkanMasuk() {
   $("#layar-masuk").classList.remove("tersembunyi");
 }
 async function muatSemuaData() {
-  try { await muatKategori(); } catch (error) { return beriPesan("Gagal memuat kategori: " + error.message, true); }
-  const [hasilTransaksi, hasilTarget, hasilPengaturan, hasilTransfer] = await Promise.all([
-    db.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
-    db.from("savings_goals").select("*").order("created_at", { ascending: false }),
-    db.from("user_finance_settings").select("opening_balance,opening_date").eq("user_id", pengguna.id).maybeSingle(),
-    db.from("savings_transfers").select("*").order("transfer_date", { ascending: false }).order("created_at", { ascending: false })
-  ]);
-  if (hasilTransaksi.error) return beriPesan("Gagal memuat transaksi: " + hasilTransaksi.error.message, true);
-  if (hasilTarget.error) return beriPesan("Gagal memuat target tabungan: " + hasilTarget.error.message, true);
-  if (hasilPengaturan.error) return beriPesan("Gagal memuat saldo awal: " + hasilPengaturan.error.message, true);
-  if (hasilTransfer.error) return beriPesan("Gagal memuat riwayat tabungan: " + hasilTransfer.error.message, true);
-  transaksi = hasilTransaksi.data || [];
-  targetTabungan = hasilTarget.data || [];
-  transferTabungan = hasilTransfer.data || [];
-  pengaturanKeuangan = hasilPengaturan.data || { opening_balance: 0, opening_date: tanggalIni() };
-  gambarRingkasan();
-  siapkanFilterKategori();
-  gambarDaftarTransaksi();
-  gambarTarget();
-  gambarRiwayatTransfer();
-
-  // Perbarui halaman yang sedang terbuka setelah transaksi berubah,
-  // agar anggaran dan laporan ikut berubah tanpa perlu memuat ulang browser.
-  if (!$("#halaman-anggaran").classList.contains("tersembunyi")) {
-    gambarAnggaran();
-  }
-  if (!$("#halaman-laporan").classList.contains("tersembunyi")) {
-    siapkanPeriodeLaporan();
-    gambarLaporan();
+  try {
+    await muatKategori();
+    const [hasilTransaksi, hasilTarget, hasilPengaturan, hasilTransfer] = await Promise.all([
+      db.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
+      db.from("savings_goals").select("*").order("created_at", { ascending: false }),
+      db.from("user_finance_settings").select("opening_balance,opening_date").eq("user_id", pengguna.id).maybeSingle(),
+      db.from("savings_transfers").select("*").order("transfer_date", { ascending: false }).order("created_at", { ascending: false })
+    ]);
+    if (hasilTransaksi.error) throw hasilTransaksi.error;
+    if (hasilTarget.error) throw hasilTarget.error;
+    if (hasilPengaturan.error) throw hasilPengaturan.error;
+    if (hasilTransfer.error) throw hasilTransfer.error;
+    transaksi = hasilTransaksi.data || [];
+    targetTabungan = hasilTarget.data || [];
+    transferTabungan = hasilTransfer.data || [];
+    pengaturanKeuangan = hasilPengaturan.data || { opening_balance: 0, opening_date: tanggalIni() };
+    gambarRingkasan();
+    siapkanFilterKategori();
+    gambarDaftarTransaksi();
+    gambarTarget();
+    gambarRiwayatTransfer();
+    if (!$("#halaman-anggaran").classList.contains("tersembunyi")) gambarAnggaran();
+    if (!$("#halaman-laporan").classList.contains("tersembunyi")) {
+      siapkanPeriodeLaporan();
+      gambarLaporan();
+    }
+    return true;
+  } catch (error) {
+    beriPesan("Data belum berhasil diperbarui: " + (error.message || "Periksa koneksi lalu coba lagi."), true);
+    return false;
   }
 }
 
@@ -293,8 +314,8 @@ async function simpanSaldoAwal(event) {
     if (hasil.error) throw hasil.error;
     pengaturanKeuangan = hasil.data;
     $("#dialog-saldo-awal").close();
-    await muatSemuaData();
-    beriPesan("Saldo awal berhasil disimpan. Saldo, anggaran, dan laporan sudah diperbarui.");
+    if (await muatSemuaData()) beriPesan("Saldo awal berhasil disimpan. Saldo, anggaran, dan laporan sudah diperbarui.");
+    else pesanDataBelumTermuat("Saldo awal");
   } catch (error) {
     beriPesan("Saldo awal gagal disimpan: " + (error.message || "Terjadi kesalahan."), true);
   } finally {
@@ -461,14 +482,26 @@ async function simpanTransaksi(event) {
   const teksTombol = tombol.textContent;
   tombol.textContent = "Menyimpan…";
   try {
-    const hasil = id
-      ? await db.from("transactions").update(data).eq("id", id).eq("user_id", pengguna.id).select("id").maybeSingle()
-      : await db.from("transactions").insert(data).select("id").single();
+    let hasil, requestKey = null;
+    if (id) {
+      hasil = await db.from("transactions").update(data).eq("id", id).eq("user_id", pengguna.id).select("id").maybeSingle();
+    } else {
+      requestKey = ambilKunciPermintaan("transaksi", data);
+      hasil = await db.from("transactions")
+        .upsert({ ...data, request_key: requestKey }, { onConflict: "user_id,request_key", ignoreDuplicates: true })
+        .select("id").maybeSingle();
+      if (!hasil.error && !hasil.data?.id) {
+        hasil = await db.from("transactions").select("id")
+          .eq("user_id", pengguna.id).eq("request_key", requestKey).single();
+      }
+    }
     if (hasil.error) throw hasil.error;
     if (!hasil.data?.id) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk diubah.");
     $("#dialog-transaksi").close();
-    beriPesan(id ? "Transaksi berhasil diperbarui." : "Transaksi berhasil disimpan.");
-    await muatSemuaData();
+    if (await muatSemuaData()) {
+      if (requestKey) hapusKunciPermintaan("transaksi");
+      beriPesan(id ? "Transaksi berhasil diperbarui." : "Transaksi berhasil disimpan.");
+    } else pesanDataBelumTermuat("Transaksi");
   } catch (error) {
     beriPesan("Transaksi gagal disimpan: " + error.message, true);
   } finally {
@@ -486,8 +519,8 @@ async function hapusTransaksi(id) {
     const hasil = await db.from("transactions").delete().eq("id", id).eq("user_id", pengguna.id).select("id");
     if (hasil.error) throw hasil.error;
     if (!hasil.data?.length) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
-    await muatSemuaData();
-    beriPesan("Transaksi berhasil dihapus.");
+    if (await muatSemuaData()) beriPesan("Transaksi berhasil dihapus.");
+    else pesanDataBelumTermuat("Penghapusan transaksi");
   } catch (error) {
     beriPesan("Transaksi gagal dihapus: " + (error.message || "Terjadi kesalahan."), true);
   } finally {
@@ -575,12 +608,29 @@ async function muatCatatanBulanan(){
   $("#status-catatan").textContent=hasil.data?"Terakhir disimpan: "+new Date(hasil.data.updated_at).toLocaleString("id-ID"):"Belum ada catatan untuk bulan ini.";
 }
 async function simpanCatatanBulanan(){
-  const [note_year,note_month]=$("#bulan-catatan").value.split("-").map(Number),content=$("#isi-catatan-bulanan").value,tombol=$("#simpan-catatan");
-  tombol.disabled=true;tombol.textContent="Menyimpan…";
-  const hasil=await db.from("monthly_notes").upsert({user_id:pengguna.id,note_year,note_month,content,updated_at:new Date().toISOString()},{onConflict:"user_id,note_year,note_month"}).select().single();
-  tombol.disabled=false;tombol.textContent="Simpan catatan";
-  if(hasil.error)return beriPesan("Catatan gagal disimpan: "+hasil.error.message,true);
-  catatanBulananId=hasil.data.id;$("#status-catatan").textContent="Tersimpan pada "+new Date(hasil.data.updated_at).toLocaleString("id-ID");beriPesan("Catatan bulanan berhasil disimpan.");
+  if (!pengguna?.id) return beriPesan("Sesi masuk tidak ditemukan. Silakan masuk kembali.", true);
+  const periode = $("#bulan-catatan").value;
+  if (!/^\\d{4}-\\d{2}$/.test(periode)) return beriPesan("Pilih bulan catatan yang valid.", true);
+  const [note_year,note_month]=periode.split("-").map(Number);
+  const content=$("#isi-catatan-bulanan").value, tombol=$("#simpan-catatan");
+  if (tombol.disabled) return;
+  tombol.disabled=true;
+  const teksAwal=tombol.textContent;
+  tombol.textContent="Menyimpan…";
+  try {
+    const hasil=await db.from("monthly_notes")
+      .upsert({user_id:pengguna.id,note_year,note_month,content,updated_at:new Date().toISOString()},{onConflict:"user_id,note_year,note_month"})
+      .select().single();
+    if(hasil.error) throw hasil.error;
+    catatanBulananId=hasil.data.id;
+    $("#status-catatan").textContent="Tersimpan pada "+new Date(hasil.data.updated_at).toLocaleString("id-ID");
+    beriPesan("Catatan bulanan berhasil disimpan.");
+  } catch(error) {
+    beriPesan("Catatan gagal disimpan: "+(error.message || "Periksa koneksi lalu coba kembali."),true);
+  } finally {
+    tombol.disabled=false;
+    tombol.textContent=teksAwal;
+  }
 }
 
 
@@ -696,11 +746,15 @@ async function simpanTransferTabungan(event) {
   tombol.disabled = true;
   const teks = tombol.textContent; tombol.textContent = "Menyimpan…";
   try {
-    const hasil = await db.rpc("catat_transfer_tabungan", {p_goal_id:goalId,p_transfer_type:jenis,p_amount:nominal,p_transfer_date:tanggal,p_description:catatan});
+    const payloadKunci = {goalId,jenis,nominal,tanggal,catatan};
+    const request_key = ambilKunciPermintaan("transfer-tabungan", payloadKunci);
+    const hasil = await db.rpc("catat_transfer_tabungan", {p_goal_id:goalId,p_transfer_type:jenis,p_amount:nominal,p_transfer_date:tanggal,p_description:catatan,p_request_key:request_key});
     if (hasil.error) throw hasil.error;
     $("#dialog-transfer-tabungan").close();
-    await muatSemuaData();
-    beriPesan(jenis === "setoran" ? "Setoran tabungan berhasil dicatat." : "Penarikan tabungan berhasil dicatat.");
+    if (await muatSemuaData()) {
+      hapusKunciPermintaan("transfer-tabungan");
+      beriPesan(jenis === "setoran" ? "Setoran tabungan berhasil dicatat." : "Penarikan tabungan berhasil dicatat.");
+    } else pesanDataBelumTermuat("Transfer tabungan");
   } catch(error) { beriPesan("Transfer gagal dicatat: " + (error.message || "Terjadi kesalahan."), true); }
   finally { tombol.disabled = false; tombol.textContent = teks; }
 }
@@ -746,8 +800,8 @@ async function simpanTarget(event) {
     if (hasil.error) throw hasil.error;
     if (!hasil.data?.id) throw new Error("Target tidak ditemukan atau tidak memiliki izin untuk diubah.");
     $("#dialog-target").close();
-    await muatSemuaData();
-    beriPesan(id ? "Target berhasil diperbarui." : "Target berhasil dibuat.");
+    if (await muatSemuaData()) beriPesan(id ? "Target berhasil diperbarui." : "Target berhasil dibuat.");
+    else pesanDataBelumTermuat("Target tabungan");
   } catch (error) {
     beriPesan("Target gagal disimpan: " + (error.message || "Terjadi kesalahan."), true);
   } finally {
@@ -772,8 +826,8 @@ async function hapusTarget(id) {
       if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
       return beriPesan("Tidak ada target yang terhapus. Periksa izin database atau kepemilikan data.", true);
     }
-    await muatSemuaData();
-    beriPesan("Target berhasil dihapus.");
+    if (await muatSemuaData()) beriPesan("Target berhasil dihapus.");
+    else pesanDataBelumTermuat("Penghapusan target");
   } catch (error) {
     if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
     beriPesan("Terjadi kesalahan saat menghapus target: " + (error.message || error), true);
@@ -805,9 +859,13 @@ $("#form-masuk").addEventListener("submit", async (event) => {
 });
 async function prosesKeluar() {
   if (!confirm("Yakin ingin keluar dari akun MyFinance?")) return;
-  const hasil = await db.auth.signOut();
-  if (hasil.error) return beriPesan("Tidak dapat keluar. Silakan coba lagi.", true);
-  tampilkanMasuk();
+  try {
+    const hasil = await db.auth.signOut();
+    if (hasil.error) throw hasil.error;
+    tampilkanMasuk();
+  } catch (_) {
+    beriPesan("Tidak dapat keluar karena koneksi atau sesi bermasalah. Coba kembali.", true);
+  }
 }
 $("#tombol-keluar").addEventListener("click", prosesKeluar);
 $("#tombol-keluar-mobile").addEventListener("click", prosesKeluar);
@@ -861,11 +919,15 @@ document.body.addEventListener("click", (event) => {
 });
 document.querySelectorAll("[data-tutup]").forEach((tombol) => tombol.addEventListener("click", () => $("#" + tombol.dataset.tutup).close()));
 
-db.auth.getSession().then(({ data, error }) => {
-  if (error) return beriPesan("Gagal memeriksa sesi masuk.", true);
-  if (data.session?.user) tampilkanAplikasi(data.session.user);
-});
+db.auth.getSession()
+  .then(({ data, error }) => {
+    if (error) throw error;
+    if (data.session?.user && !pengguna) tampilkanAplikasi(data.session.user);
+  })
+  .catch(() => beriPesan("Sesi belum dapat diperiksa. Periksa koneksi lalu muat ulang halaman.", true));
+
 db.auth.onAuthStateChange((kejadian, sesi) => {
   if (kejadian === "SIGNED_IN" && sesi?.user && !pengguna) tampilkanAplikasi(sesi.user);
+  if (kejadian === "TOKEN_REFRESHED" && sesi?.user) pengguna = sesi.user;
   if (kejadian === "SIGNED_OUT") tampilkanMasuk();
 });
