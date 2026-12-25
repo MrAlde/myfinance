@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=mobile-nav-logout-1">
+  <link rel="stylesheet" href="style.css?v=savings-transfer-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="script.js?v=mobile-logout-2" defer></script>
+  <script src="script.js?v=savings-transfer-1" defer></script>
 </head>
 <body>
   <div id="pemberitahuan" class="pemberitahuan" role="status"></div>
@@ -111,6 +111,12 @@
           <div class="judul-panel"><div><h2>Target tabungan</h2><p>Tentukan tujuan dan pantau perkembangannya</p></div><button id="tambah-target" class="tombol utama">＋ Buat target</button></div>
           <div id="daftar-target" class="kisi-target"><p class="kosong">Belum ada target tabungan. Buat target pertamamu.</p></div>
         </section>
+        <section class="panel panel-transfer">
+          <div class="judul-panel"><div><h2>Rekening tabungan bersama</h2><p>Satu rekening untuk seluruh target tabungan.</p></div></div>
+          <div class="saldo-rekening-tabungan"><small>Saldo rekening tabungan</small><strong id="saldo-rekening-tabungan">Rp0</strong><span>Akumulasi setoran dikurangi penarikan</span></div>
+          <div class="judul-panel judul-riwayat-transfer"><div><h2>Riwayat transaksi tabungan</h2><p>Catatan perpindahan uang dari dan ke rekening utama.</p></div><button id="tambah-transfer-tabungan" class="tombol utama" type="button">＋ Catat setor / tarik</button></div>
+          <div id="riwayat-transfer-tabungan" class="tabel-bungkus"><p class="kosong">Belum ada transaksi tabungan.</p></div>
+        </section>
       </section>
 
       <section id="halaman-anggaran" class="halaman tersembunyi">
@@ -200,6 +206,19 @@
       <div class="dua-kolom"><div><label for="nominal-target">Target (Rp)</label><input id="nominal-target" type="number" min="1" step="1" required></div><div><label for="terkumpul-target">Sudah terkumpul (Rp)</label><input id="terkumpul-target" type="number" min="0" step="1" value="0" required></div></div>
       <label for="batas-target">Batas waktu (opsional)</label><input id="batas-target" type="date">
       <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-target">Batal</button><button class="tombol utama" type="submit">Simpan target</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-transfer-tabungan" class="dialog">
+    <form id="form-transfer-tabungan" method="dialog">
+      <div class="dialog-kepala"><div><p class="label-atas">REKENING TABUNGAN</p><h2>Catat setor / tarik</h2></div><button type="button" class="tutup-dialog" data-tutup="dialog-transfer-tabungan">×</button></div>
+      <p class="teks-redup">Lakukan transfer sebenarnya melalui aplikasi bank terlebih dahulu. Form ini hanya mencatat perpindahan uang.</p>
+      <label for="jenis-transfer-tabungan">Jenis transaksi</label><select id="jenis-transfer-tabungan" required><option value="setoran">Setoran ke tabungan</option><option value="penarikan">Penarikan dari tabungan</option></select>
+      <label for="target-transfer-tabungan">Alokasikan ke target</label><select id="target-transfer-tabungan" required></select>
+      <label for="nominal-transfer-tabungan">Nominal (Rp)</label><input id="nominal-transfer-tabungan" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 500.000" required>
+      <label for="tanggal-transfer-tabungan">Tanggal transfer</label><input id="tanggal-transfer-tabungan" type="date" required>
+      <label for="catatan-transfer-tabungan">Catatan (opsional)</label><input id="catatan-transfer-tabungan" type="text" maxlength="120" placeholder="Contoh: Setoran tabungan laptop">
+      <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-transfer-tabungan">Batal</button><button id="simpan-transfer-tabungan" class="tombol utama" type="submit">Simpan catatan</button></div>
     </form>
   </dialog>
 
