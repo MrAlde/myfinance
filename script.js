@@ -706,30 +706,86 @@ function isiFormAnggaran(id) {
 async function simpanAnggaran(event) {
   event.preventDefault();
   const bulan = $("#bulan-anggaran").value, category = $("#kategori-anggaran").value;
-  const limit_amount = Number($("#nominal-anggaran").value.replace(/\D/g, ""));
-  if (!bulan || !category || !Number.isFinite(limit_amount) || limit_amount <= 0) return beriPesan("Lengkapi bulan, kategori, dan batas anggaran yang benar.",true);
+  const limit_amount = Number($("#nominal-anggaran").value.replace(/\\D/g, ""));
+  if (!bulan || !category || !Number.isSafeInteger(limit_amount) || limit_amount <= 0) {
+    return beriPesan("Lengkapi bulan, kategori, dan batas anggaran yang benar.", true);
+  }
+  if (!pengguna?.id) return beriPesan("Sesi login tidak ditemukan. Silakan login ulang.", true);
+
   const form = $("#form-anggaran"), tombol = form.querySelector('button[type="submit"]');
+  const editId = form.dataset.editId || "";
   tombol.disabled = true;
-  const editId = form.dataset.editId;
   try {
-    let hasil;
-    const payload = { user_id: pengguna.id, budget_month: bulan+"-01", category, limit_amount, updated_at: new Date().toISOString() };
-    if (editId) hasil = await db.from("monthly_budgets").update(payload).eq("id",editId).select().single();
-    else {
-      const existing = await db.from("monthly_budgets").select("id").eq("user_id",pengguna.id).eq("budget_month",bulan+"-01").eq("category",category).maybeSingle();
+    let idTersimpan = editId;
+    const payload = {
+      budget_month: bulan + "-01",
+      category,
+      limit_amount,
+      updated_at: new Date().toISOString()
+    };
+
+    if (editId) {
+      const hasil = await db.from("monthly_budgets")
+        .update(payload)
+        .eq("id", editId)
+        .eq("user_id", pengguna.id)
+        .select("id, budget_month, category, limit_amount")
+        .maybeSingle();
+      if (hasil.error) throw hasil.error;
+      if (!hasil.data) throw new Error("Anggaran tidak ditemukan atau perubahan tidak diizinkan. Data belum diubah.");
+      idTersimpan = hasil.data.id;
+    } else {
+      const existing = await db.from("monthly_budgets")
+        .select("id")
+        .eq("user_id", pengguna.id)
+        .eq("budget_month", bulan + "-01")
+        .eq("category", category)
+        .maybeSingle();
       if (existing.error) throw existing.error;
-      hasil = existing.data
-        ? await db.from("monthly_budgets").update({limit_amount,updated_at:new Date().toISOString()}).eq("id",existing.data.id).select().single()
-        : await db.from("monthly_budgets").insert(payload).select().single();
+
+      if (existing.data) {
+        idTersimpan = existing.data.id;
+        const hasil = await db.from("monthly_budgets")
+          .update(payload)
+          .eq("id", idTersimpan)
+          .eq("user_id", pengguna.id)
+          .select("id")
+          .maybeSingle();
+        if (hasil.error) throw hasil.error;
+        if (!hasil.data) throw new Error("Anggaran yang sudah ada tidak dapat diperbarui.");
+      } else {
+        const hasil = await db.from("monthly_budgets")
+          .insert({ ...payload, user_id: pengguna.id })
+          .select("id")
+          .single();
+        if (hasil.error) throw hasil.error;
+        idTersimpan = hasil.data.id;
+      }
     }
-    if (hasil.error) throw hasil.error;
-    form.reset(); delete form.dataset.editId; tombol.textContent = "＋ Simpan anggaran";
+
+    const verifikasi = await db.from("monthly_budgets")
+      .select("id, budget_month, category, limit_amount")
+      .eq("id", idTersimpan)
+      .eq("user_id", pengguna.id)
+      .single();
+    if (verifikasi.error) throw verifikasi.error;
+    const data = verifikasi.data;
+    if (data.budget_month !== bulan + "-01" || data.category !== category || Number(data.limit_amount) !== limit_amount) {
+      throw new Error("Data yang tersimpan tidak sama dengan perubahan. Form tetap dibuka agar bisa diperiksa.");
+    }
+
+    form.reset();
+    delete form.dataset.editId;
+    tombol.textContent = "＋ Simpan anggaran";
     $("#bulan-anggaran").value = bulan;
     siapkanKategoriAnggaran();
     await muatAnggaranBulanan();
-    beriPesan("Anggaran berhasil disimpan.");
-  } catch(error) { beriPesan("Anggaran gagal disimpan: "+error.message,true); }
-  finally { tombol.disabled = false; }
+    beriPesan(editId ? "Perubahan anggaran berhasil disimpan dan diverifikasi." : "Anggaran berhasil disimpan dan diverifikasi.");
+  } catch(error) {
+    beriPesan("Anggaran gagal disimpan: " + (error.message || "Periksa koneksi lalu coba lagi."), true);
+  } finally {
+    tombol.disabled = false;
+  }
 }
 async function hapusAnggaran(id) {
   const item = anggaranBulanan.find(x => x.id === id);
