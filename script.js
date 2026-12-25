@@ -21,6 +21,7 @@ let semuaKategori = [];
 let filterRincianLaporan = "";
 let catatanBulananId = null;
 let pesanTimer;
+const transaksiSedangDihapus = new Set();
 
 function beriPesan(teks, gagal = false) {
   const el = $("#pemberitahuan");
@@ -422,15 +423,22 @@ async function simpanTransaksi(event) {
   }
 }
 async function hapusTransaksi(id) {
+  if (!pengguna?.id || !id || transaksiSedangDihapus.has(id)) return;
   if (!confirm("Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.")) return;
+  transaksiSedangDihapus.add(id);
+  const tombol = Array.from(document.querySelectorAll("[data-hapus]")).find((item) => item.dataset.hapus === id);
+  if (tombol) { tombol.disabled = true; tombol.textContent = "Menghapus…"; }
   try {
     const hasil = await db.from("transactions").delete().eq("id", id).eq("user_id", pengguna.id).select("id");
     if (hasil.error) throw hasil.error;
     if (!hasil.data?.length) throw new Error("Transaksi tidak ditemukan atau tidak memiliki izin untuk dihapus.");
-    beriPesan("Transaksi berhasil dihapus.");
     await muatSemuaData();
+    beriPesan("Transaksi berhasil dihapus.");
   } catch (error) {
-    beriPesan("Transaksi gagal dihapus: " + error.message, true);
+    beriPesan("Transaksi gagal dihapus: " + (error.message || "Terjadi kesalahan."), true);
+  } finally {
+    transaksiSedangDihapus.delete(id);
+    if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
   }
 }
 
@@ -617,16 +625,41 @@ function bukaDialogTarget(target = null) {
 }
 async function simpanTarget(event) {
   event.preventDefault();
+  if (!pengguna?.id) return beriPesan("Sesi masuk tidak ditemukan. Silakan masuk kembali.", true);
+  const form = $("#form-target");
+  const tombol = form.querySelector('button[type="submit"]');
+  if (tombol.disabled) return;
   const id = $("#id-target").value;
+  const nama = $("#nama-target").value.trim();
   const nominal = Number($("#nominal-target").value);
   const terkumpul = Number($("#terkumpul-target").value);
-  if (nominal <= 0 || terkumpul < 0 || terkumpul > nominal) return beriPesan("Periksa nominal target dan jumlah terkumpul.", true);
-  const data = { user_id: pengguna.id, name: $("#nama-target").value.trim(), target_amount: nominal, current_amount: terkumpul, target_date: $("#batas-target").value || null };
-  const hasil = id ? await db.from("savings_goals").update(data).eq("id", id) : await db.from("savings_goals").insert(data);
-  if (hasil.error) return beriPesan("Target gagal disimpan: " + hasil.error.message, true);
-  $("#dialog-target").close();
-  beriPesan(id ? "Target berhasil diperbarui." : "Target berhasil dibuat.");
-  await muatSemuaData();
+  const targetDate = $("#batas-target").value;
+  if (!nama) return beriPesan("Nama target tidak boleh kosong.", true);
+  if (!Number.isFinite(nominal) || nominal <= 0 || !Number.isFinite(terkumpul) || terkumpul < 0 || terkumpul > nominal) {
+    return beriPesan("Periksa nominal target dan jumlah terkumpul.", true);
+  }
+  if (targetDate && (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || Number.isNaN(Date.parse(targetDate + "T00:00:00")))) {
+    return beriPesan("Tanggal target tidak valid.", true);
+  }
+  const data = { user_id: pengguna.id, name: nama, target_amount: nominal, current_amount: terkumpul, target_date: targetDate || null };
+  tombol.disabled = true;
+  const teksTombol = tombol.textContent;
+  tombol.textContent = "Menyimpan…";
+  try {
+    const hasil = id
+      ? await db.from("savings_goals").update(data).eq("id", id).eq("user_id", pengguna.id).select("id").maybeSingle()
+      : await db.from("savings_goals").insert(data).select("id").single();
+    if (hasil.error) throw hasil.error;
+    if (!hasil.data?.id) throw new Error("Target tidak ditemukan atau tidak memiliki izin untuk diubah.");
+    $("#dialog-target").close();
+    await muatSemuaData();
+    beriPesan(id ? "Target berhasil diperbarui." : "Target berhasil dibuat.");
+  } catch (error) {
+    beriPesan("Target gagal disimpan: " + (error.message || "Terjadi kesalahan."), true);
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = teksTombol;
+  }
 }
 async function hapusTarget(id) {
   const target = targetTabungan.find((item) => item.id === id);
