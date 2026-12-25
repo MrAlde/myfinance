@@ -33,6 +33,7 @@ let kategori = { pemasukan: [], pengeluaran: [] };
 let pengguna = null;
 let transaksi = [];
 let targetTabungan = [];
+let transferTabungan = [];
 let anggaranBulanan = [];
 let pengaturanKeuangan = { opening_balance: 0, opening_date: tanggalIni() };
 let semuaKategori = [];
@@ -41,6 +42,21 @@ let catatanBulananId = null;
 let pesanTimer;
 const transaksiSedangDihapus = new Set();
 
+function dampakTransferSampai(tanggal) {
+  return transferTabungan.filter(item => item.transfer_date >= pengaturanKeuangan.opening_date && item.transfer_date <= tanggal)
+    .reduce((total,item) => total + (item.transfer_type === "setoran" ? -1 : 1) * Number(item.amount),0);
+}
+function saldoRekeningTabungan() {
+  return transferTabungan.reduce((total,item) => total + (item.transfer_type === "setoran" ? 1 : -1) * Number(item.amount),0);
+}
+function gambarRiwayatTransfer() {
+  $("#saldo-rekening-tabungan").textContent = formatRupiah(saldoRekeningTabungan());
+  const daftar = [...transferTabungan].sort((a,b) => b.transfer_date.localeCompare(a.transfer_date) || String(b.created_at).localeCompare(String(a.created_at)));
+  $("#riwayat-transfer-tabungan").innerHTML = daftar.length ? `<table class="tabel"><thead><tr><th>TANGGAL</th><th>JENIS</th><th>TARGET</th><th>NOMINAL</th><th>CATATAN</th></tr></thead><tbody>${daftar.map(item => {
+    const target = targetTabungan.find(x => x.id === item.goal_id), setoran = item.transfer_type === "setoran";
+    return `<tr><td>${formatTanggal(item.transfer_date)}</td><td><span class="label-transfer ${setoran ? "setoran" : "penarikan"}">${setoran ? "Setoran" : "Penarikan"}</span></td><td>${aman(target?.name || "Target dihapus")}</td><td class="nominal ${setoran ? "pengeluaran" : "pemasukan"}">${setoran ? "−" : "+"}${formatRupiah(item.amount)}</td><td>${aman(item.description || "—")}</td></tr>`;
+  }).join("")}</tbody></table>` : '<p class="kosong">Belum ada transaksi tabungan.</p>';
+}
 function beriPesan(teks, gagal = false) {
   const el = $("#pemberitahuan");
   el.textContent = teks;
@@ -207,21 +223,25 @@ function tampilkanMasuk() {
 }
 async function muatSemuaData() {
   try { await muatKategori(); } catch (error) { return beriPesan("Gagal memuat kategori: " + error.message, true); }
-  const [hasilTransaksi, hasilTarget, hasilPengaturan] = await Promise.all([
+  const [hasilTransaksi, hasilTarget, hasilPengaturan, hasilTransfer] = await Promise.all([
     db.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }),
     db.from("savings_goals").select("*").order("created_at", { ascending: false }),
-    db.from("user_finance_settings").select("opening_balance,opening_date").eq("user_id", pengguna.id).maybeSingle()
+    db.from("user_finance_settings").select("opening_balance,opening_date").eq("user_id", pengguna.id).maybeSingle(),
+    db.from("savings_transfers").select("*").order("transfer_date", { ascending: false }).order("created_at", { ascending: false })
   ]);
   if (hasilTransaksi.error) return beriPesan("Gagal memuat transaksi: " + hasilTransaksi.error.message, true);
   if (hasilTarget.error) return beriPesan("Gagal memuat target tabungan: " + hasilTarget.error.message, true);
   if (hasilPengaturan.error) return beriPesan("Gagal memuat saldo awal: " + hasilPengaturan.error.message, true);
+  if (hasilTransfer.error) return beriPesan("Gagal memuat riwayat tabungan: " + hasilTransfer.error.message, true);
   transaksi = hasilTransaksi.data || [];
   targetTabungan = hasilTarget.data || [];
+  transferTabungan = hasilTransfer.data || [];
   pengaturanKeuangan = hasilPengaturan.data || { opening_balance: 0, opening_date: tanggalIni() };
   gambarRingkasan();
   siapkanFilterKategori();
   gambarDaftarTransaksi();
   gambarTarget();
+  gambarRiwayatTransfer();
 
   // Perbarui halaman yang sedang terbuka setelah transaksi berubah,
   // agar anggaran dan laporan ikut berubah tanpa perlu memuat ulang browser.
@@ -280,7 +300,7 @@ function gambarRingkasan() {
   const ringkasan = ringkasanBulan();
   const transaksiSejakSaldoAwal = transaksi.filter((item) => item.transaction_date >= pengaturanKeuangan.opening_date);
   const perubahanSaldo = transaksiSejakSaldoAwal.reduce((jumlah, item) => jumlah + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0);
-  const saldoSaatIni = Number(pengaturanKeuangan.opening_balance || 0) + perubahanSaldo;
+  const saldoSaatIni = Number(pengaturanKeuangan.opening_balance || 0) + perubahanSaldo + dampakTransferSampai(tanggalIni());
   $("#saldo-bulan").textContent = formatRupiah(saldoSaatIni);
   $("#jumlah-transaksi").textContent = transaksiSejakSaldoAwal.length + " transaksi sejak " + formatTanggal(pengaturanKeuangan.opening_date);
   $("#label-periode").textContent = "Saldo awal " + formatRupiah(pengaturanKeuangan.opening_balance || 0);
@@ -384,7 +404,7 @@ function gambarDaftarTransaksi() {
 function gambarTarget() {
   $("#daftar-target").innerHTML = targetTabungan.length ? targetTabungan.map((target) => {
     const persen = Math.min(100, Number(target.current_amount) / Number(target.target_amount) * 100);
-    return `<article class="kartu-target"><div class="target-atas"><b>${aman(target.name)}</b><div><button data-ubah-target="${target.id}">Ubah</button> <button data-hapus-target="${target.id}">Hapus</button></div></div><div class="target-angka"><strong>${formatRupiah(target.current_amount)}</strong><small>${persen.toFixed(0)}%</small></div><div class="jalur-target"><i style="width:${persen}%"></i></div><div class="target-bawah"><span>Target ${formatRupiah(target.target_amount)}</span><span>${target.target_date ? "Batas " + formatTanggal(target.target_date) : "Tanpa batas waktu"}</span></div></article>`;
+    return `<article class="kartu-target"><div class="target-atas"><b>${aman(target.name)}</b><div><button type="button" data-transfer-target="${target.id}">Setor / tarik</button> <button type="button" data-ubah-target="${target.id}">Ubah</button> <button data-hapus-target="${target.id}">Hapus</button></div></div><div class="target-angka"><strong>${formatRupiah(target.current_amount)}</strong><small>${persen.toFixed(0)}%</small></div><div class="jalur-target"><i style="width:${persen}%"></i></div><div class="target-bawah"><span>Target ${formatRupiah(target.target_amount)}</span><span>${target.target_date ? "Batas " + formatTanggal(target.target_date) : "Tanpa batas waktu"}</span></div></article>`;
   }).join("") : '<p class="kosong">Belum ada target tabungan. Buat target pertamamu.</p>';
 }
 function bukaDialogTransaksi(item = null) {
@@ -480,7 +500,8 @@ function gambarLaporan() {
   const saldoAwalTersedia = awalPeriode > pengaturanKeuangan.opening_date;
   const saldoSebelumnya = saldoAwalTersedia ? Number(pengaturanKeuangan.opening_balance || 0) +
     transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
-      .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0) : null;
+      .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0) +
+    dampakTransferSampai(new Date(new Date(awalPeriode + "T00:00:00").getTime() - 86400000).toISOString().slice(0,10)) : null;
   $("#laporan-saldo-awal").textContent = saldoAwalTersedia ? formatRupiah(saldoSebelumnya) : "Belum tersedia";
   const tanggalSebelumnya = new Date(awalPeriode + "T00:00:00");
   tanggalSebelumnya.setDate(0);
@@ -495,7 +516,8 @@ function gambarLaporan() {
   const saldoAkhir = Number(pengaturanKeuangan.opening_balance || 0) +
     transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date &&
       item.transaction_date <= tanggalAkhirPeriode)
-      .reduce((total,item)=>total+(item.transaction_type==="pemasukan"?1:-1)*Number(item.amount),0);
+       .reduce((total,item)=>total+(item.transaction_type==="pemasukan"?1:-1)*Number(item.amount),0) +
+    dampakTransferSampai(tanggalAkhirPeriode);
   $("#laporan-saldo-akhir").textContent = saldoAkhirTersedia ? formatRupiah(saldoAkhir) : "Belum tersedia";
   $("#laporan-keterangan-saldo-akhir").textContent = saldoAkhirTersedia ? "Saldo setelah transaksi sampai akhir periode" : "Saldo awal belum berlaku pada periode ini";
   const topPengeluaran = Object.entries(data.filter(x=>x.transaction_type==="pengeluaran").reduce((acc,x)=>{acc[x.category]=(acc[x.category]||0)+Number(x.amount);return acc;},{})).sort((a,b)=>b[1]-a[1])[0];
@@ -631,6 +653,39 @@ async function hapusAnggaran(id) {
   await muatAnggaranBulanan(); beriPesan("Anggaran berhasil dihapus.");
 }
 
+function bukaDialogTransfer(goalId = "") {
+  if (!targetTabungan.length) return beriPesan("Buat target tabungan terlebih dahulu.", true);
+  $("#target-transfer-tabungan").innerHTML = targetTabungan.map(item => `<option value="${item.id}">${aman(item.name)} — ${formatRupiah(item.current_amount)}</option>`).join("");
+  $("#target-transfer-tabungan").value = targetTabungan.some(x => x.id === goalId) ? goalId : targetTabungan[0].id;
+  $("#form-transfer-tabungan").reset();
+  $("#target-transfer-tabungan").value = targetTabungan.some(x => x.id === goalId) ? goalId : targetTabungan[0].id;
+  $("#jenis-transfer-tabungan").value = "setoran";
+  $("#tanggal-transfer-tabungan").value = tanggalIni();
+  $("#dialog-transfer-tabungan").showModal();
+}
+async function simpanTransferTabungan(event) {
+  event.preventDefault();
+  if (!pengguna?.id) return beriPesan("Sesi masuk tidak ditemukan. Silakan masuk kembali.", true);
+  const tombol = $("#simpan-transfer-tabungan");
+  if (tombol.disabled) return;
+  const goalId = $("#target-transfer-tabungan").value, jenis = $("#jenis-transfer-tabungan").value;
+  const nominal = Number($("#nominal-transfer-tabungan").value.replace(/\D/g, ""));
+  const tanggal = $("#tanggal-transfer-tabungan").value, catatan = $("#catatan-transfer-tabungan").value.trim();
+  if (!targetTabungan.some(x => x.id === goalId)) return beriPesan("Pilih target tabungan yang valid.", true);
+  if (!Number.isSafeInteger(nominal) || nominal <= 0) return beriPesan("Nominal harus lebih besar dari Rp0.", true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return beriPesan("Tanggal transfer tidak valid.", true);
+  if (jenis === "penarikan" && nominal > Number(targetTabungan.find(x => x.id === goalId).current_amount)) return beriPesan("Penarikan melebihi saldo target ini.", true);
+  tombol.disabled = true;
+  const teks = tombol.textContent; tombol.textContent = "Menyimpan…";
+  try {
+    const hasil = await db.rpc("catat_transfer_tabungan", {p_goal_id:goalId,p_transfer_type:jenis,p_amount:nominal,p_transfer_date:tanggal,p_description:catatan});
+    if (hasil.error) throw hasil.error;
+    $("#dialog-transfer-tabungan").close();
+    await muatSemuaData();
+    beriPesan(jenis === "setoran" ? "Setoran tabungan berhasil dicatat." : "Penarikan tabungan berhasil dicatat.");
+  } catch(error) { beriPesan("Transfer gagal dicatat: " + (error.message || "Terjadi kesalahan."), true); }
+  finally { tombol.disabled = false; tombol.textContent = teks; }
+}
 function bukaDialogTarget(target = null) {
   $("#form-target").reset();
   $("#id-target").value = target?.id || "";
@@ -638,6 +693,8 @@ function bukaDialogTarget(target = null) {
   $("#nama-target").value = target?.name || "";
   $("#nominal-target").value = target?.target_amount || "";
   $("#terkumpul-target").value = target?.current_amount || 0;
+  $("#terkumpul-target").readOnly = Boolean(target);
+  $("#terkumpul-target").title = target ? "Saldo hanya berubah melalui catatan setor / tarik." : "Target baru dimulai dari Rp0.";
   $("#batas-target").value = target?.target_date || "";
   $("#dialog-target").showModal();
 }
@@ -650,7 +707,8 @@ async function simpanTarget(event) {
   const id = $("#id-target").value;
   const nama = $("#nama-target").value.trim();
   const nominal = Number($("#nominal-target").value);
-  const terkumpul = Number($("#terkumpul-target").value);
+  const targetLama = targetTabungan.find(item => item.id === id);
+  const terkumpul = id ? Number(targetLama?.current_amount || 0) : 0;
   const targetDate = $("#batas-target").value;
   if (!nama) return beriPesan("Nama target tidak boleh kosong.", true);
   if (!Number.isFinite(nominal) || nominal <= 0 || !Number.isFinite(terkumpul) || terkumpul < 0 || terkumpul > nominal) {
@@ -739,7 +797,10 @@ document.querySelectorAll("[data-buka]").forEach((tombol) => tombol.addEventList
 $("#tambah-cepat").addEventListener("click", () => bukaDialogTransaksi());
 $("#tambah-transaksi").addEventListener("click", () => bukaDialogTransaksi());
 $("#tambah-target").addEventListener("click", () => bukaDialogTarget());
+$("#tambah-transfer-tabungan").addEventListener("click", () => bukaDialogTransfer());
 pasangFormatNominal($("#nominal"));
+pasangFormatNominal($("#nominal-transfer-tabungan"));
+$("#form-transfer-tabungan").addEventListener("submit", simpanTransferTabungan);
 $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
 $("#form-saldo-awal").addEventListener("submit", simpanSaldoAwal);
