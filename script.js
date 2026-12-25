@@ -4,6 +4,24 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (pemilih) => document.querySelector(pemilih);
 const formatRupiah = (nilai) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(nilai || 0));
+const formatNominalInput = (nilai) => {
+  const digit = String(nilai ?? "").replace(/\D/g, "");
+  return digit.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+};
+function pasangFormatNominal(input) {
+  input.addEventListener("input", () => {
+    const posisi = input.selectionStart ?? input.value.length;
+    const jumlahDigitSebelum = input.value.slice(0, posisi).replace(/\D/g, "").length;
+    const hasil = formatNominalInput(input.value);
+    input.value = hasil;
+    let posisiBaru = 0, digitTerhitung = 0;
+    while (posisiBaru < hasil.length && digitTerhitung < jumlahDigitSebelum) {
+      if (/\d/.test(hasil[posisiBaru])) digitTerhitung++;
+      posisiBaru++;
+    }
+    input.setSelectionRange(posisiBaru, posisiBaru);
+  });
+}
 const formatTanggal = (nilai) => new Date(nilai + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 const bulanIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 const tanggalIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -376,7 +394,7 @@ function bukaDialogTransaksi(item = null) {
   const jenis = item?.transaction_type || "pemasukan";
   document.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.checked = radio.value === jenis);
   tampilkanKategori(jenis, item?.category);
-  $("#nominal").value = item?.amount || "";
+  $("#nominal").value = item?.amount ? formatNominalInput(item.amount) : "";
   $("#tanggal-transaksi").value = item?.transaction_date || tanggalIni();
   $("#keterangan").value = item?.description || "";
   $("#dialog-transaksi").showModal();
@@ -389,7 +407,7 @@ async function simpanTransaksi(event) {
   const id = $("#id-transaksi").value;
   const jenis = document.querySelector('input[name="jenis"]:checked');
   const tanggal = $("#tanggal-transaksi").value;
-  const nominal = Number($("#nominal").value);
+  const nominal = Number($("#nominal").value.replace(/\D/g, ""));
   const kategori = $("#kategori").value.trim();
   if (!jenis) return beriPesan("Pilih jenis transaksi terlebih dahulu.", true);
   if (!Number.isFinite(nominal) || nominal <= 0) return beriPesan("Nominal harus lebih dari nol.", true);
@@ -718,6 +736,7 @@ document.querySelectorAll("[data-buka]").forEach((tombol) => tombol.addEventList
 $("#tambah-cepat").addEventListener("click", () => bukaDialogTransaksi());
 $("#tambah-transaksi").addEventListener("click", () => bukaDialogTransaksi());
 $("#tambah-target").addEventListener("click", () => bukaDialogTarget());
+pasangFormatNominal($("#nominal"));
 $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
 $("#form-saldo-awal").addEventListener("submit", simpanSaldoAwal);
