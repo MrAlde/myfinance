@@ -264,8 +264,16 @@ async function simpanSaldoAwal(event) {
   const opening_balance = Number($("#nominal-saldo-awal").value);
   const opening_date = $("#tanggal-saldo-awal").value;
   if (!pengguna?.id) return beriPesan("Sesi masuk tidak ditemukan. Silakan masuk kembali.", true);
-  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(opening_date)) {
-    return beriPesan("Periksa nominal dan tanggal saldo awal.", true);
+  if (!Number.isFinite(opening_balance) || opening_balance < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(opening_date) || opening_date > tanggalIni()) {
+    return beriPesan("Periksa nominal dan tanggal saldo awal. Tanggal tidak boleh di masa depan.", true);
+  }
+  const catatanSebelumSaldoAwal = [
+    ...transaksi.filter(item => item.transaction_date < opening_date).map(item => item.transaction_date),
+    ...transferTabungan.filter(item => item.transfer_date < opening_date).map(item => item.transfer_date)
+  ];
+  if (catatanSebelumSaldoAwal.length) {
+    const tanggalTerlama = catatanSebelumSaldoAwal.sort()[0];
+    return beriPesan("Tanggal saldo awal tidak boleh melewati transaksi yang sudah tercatat (" + formatTanggal(tanggalTerlama) + ").", true);
   }
   const tombol = $("#form-saldo-awal").querySelector('button[type="submit"]');
   if (tombol.disabled) return;
@@ -433,6 +441,7 @@ async function simpanTransaksi(event) {
   if (!Number.isFinite(nominal) || nominal <= 0) return beriPesan("Nominal harus lebih dari nol.", true);
   if (!kategori) return beriPesan("Pilih kategori transaksi.", true);
   if (!tanggal || Number.isNaN(Date.parse(tanggal + "T00:00:00"))) return beriPesan("Pilih tanggal transaksi yang valid.", true);
+  if (tanggal > tanggalIni()) return beriPesan("Tanggal transaksi tidak boleh di masa depan.", true);
   const data = {
     user_id: pengguna.id,
     transaction_type: jenis.value,
@@ -497,7 +506,7 @@ function dataPeriodeLaporan() {
 function gambarLaporan() {
   const mode=$("#jenis-laporan").value, periode=mode==="bulanan"?$("#periode-bulan").value:$("#periode-tahun").value, data=dataPeriodeLaporan();
   const awalPeriode = mode === "bulanan" ? periode + "-01" : periode + "-01-01";
-  const saldoAwalTersedia = awalPeriode > pengaturanKeuangan.opening_date;
+  const saldoAwalTersedia = awalPeriode >= pengaturanKeuangan.opening_date;
   const saldoSebelumnya = saldoAwalTersedia ? Number(pengaturanKeuangan.opening_balance || 0) +
     transaksi.filter(item => item.transaction_date >= pengaturanKeuangan.opening_date && item.transaction_date < awalPeriode)
       .reduce((total,item) => total + (item.transaction_type === "pemasukan" ? 1 : -1) * Number(item.amount), 0) +
@@ -674,6 +683,8 @@ async function simpanTransferTabungan(event) {
   if (!targetTabungan.some(x => x.id === goalId)) return beriPesan("Pilih target tabungan yang valid.", true);
   if (!Number.isSafeInteger(nominal) || nominal <= 0) return beriPesan("Nominal harus lebih besar dari Rp0.", true);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return beriPesan("Tanggal transfer tidak valid.", true);
+  if (tanggal < pengaturanKeuangan.opening_date) return beriPesan("Tanggal transfer tidak boleh sebelum tanggal saldo awal (" + formatTanggal(pengaturanKeuangan.opening_date) + ").", true);
+  if (tanggal > tanggalIni()) return beriPesan("Tanggal transfer tidak boleh di masa depan.", true);
   if (jenis === "penarikan" && nominal > Number(targetTabungan.find(x => x.id === goalId).current_amount)) return beriPesan("Penarikan melebihi saldo target ini.", true);
   tombol.disabled = true;
   const teks = tombol.textContent; tombol.textContent = "Menyimpan…";
@@ -717,7 +728,7 @@ async function simpanTarget(event) {
   if (targetDate && (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate) || Number.isNaN(Date.parse(targetDate + "T00:00:00")))) {
     return beriPesan("Tanggal target tidak valid.", true);
   }
-  const data = { user_id: pengguna.id, name: nama, target_amount: nominal, current_amount: terkumpul, target_date: targetDate || null };
+  const data = { user_id: pengguna.id, name: nama, target_amount: nominal, target_date: targetDate || null };
   tombol.disabled = true;
   const teksTombol = tombol.textContent;
   tombol.textContent = "Menyimpan…";
@@ -747,6 +758,7 @@ async function hapusTarget(id) {
     const hasil = await db.from("savings_goals").delete().eq("id", id).eq("user_id", pengguna.id).select("id");
     if (hasil.error) {
       if (tombol) { tombol.disabled = false; tombol.textContent = "Hapus"; }
+      if (hasil.error.code === "23503") return beriPesan("Target tidak bisa dihapus karena sudah memiliki riwayat setor / tarik. Riwayat keuangan tetap dipertahankan.", true);
       return beriPesan("Target gagal dihapus: " + hasil.error.message, true);
     }
     if (!hasil.data || hasil.data.length === 0) {
