@@ -559,7 +559,7 @@ function gambarLaporan() {
   $("#laporan-saldo-awal").textContent = saldoAwalTersedia ? formatRupiah(saldoSebelumnya) : "Belum tersedia";
   const tanggalSebelumnya = new Date(awalPeriode + "T00:00:00");
   tanggalSebelumnya.setDate(0);
-  $("#laporan-keterangan-saldo-awal").textContent = saldoAwalTersedia ? "Saldo akhir " + tanggalSebelumnya.toLocaleDateString("id-ID",{month:"long",year:"numeric"}) : "Saldo awal belum berlaku pada periode ini";
+  $("#laporan-keterangan-saldo-awal").textContent = saldoAwalTersedia ? "Saldo akhir " + tanggalSebelumnya.toLocaleDateString("id-ID",{month:"long",year:"numeric"}) : "Pencatatan dimulai " + formatTanggal(pengaturanKeuangan.opening_date) + ". Saldo awal berlaku sejak tanggal tersebut.";
   const masuk=data.filter(x=>x.transaction_type==="pemasukan").reduce((a,b)=>a+Number(b.amount),0);
   const keluar=data.filter(x=>x.transaction_type==="pengeluaran").reduce((a,b)=>a+Number(b.amount),0);
   $("#laporan-pemasukan").textContent=formatRupiah(masuk); $("#laporan-pengeluaran").textContent=formatRupiah(keluar);
