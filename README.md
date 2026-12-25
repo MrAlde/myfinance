@@ -1,52 +1,47 @@
-# Finance Report
+# MyFinance — Catatan Keuangan Pribadi
 
-Aplikasi pencatatan keuangan pribadi dengan antarmuka Bahasa Indonesia dan mata uang Rupiah (IDR).
+Aplikasi pencatatan keuangan pribadi berbasis HTML, CSS, JavaScript, dan Supabase. Antarmuka menggunakan Bahasa Indonesia dan mata uang Rupiah (IDR).
 
-## Fitur saat ini
+## Fitur
 
-- Masuk dan pendaftaran akun melalui Supabase.
-- Ringkasan saldo bersih bulanan, pemasukan, dan pengeluaran.
-- Pencatatan, perubahan, dan penghapusan transaksi.
-- Kategori pemasukan dan pengeluaran.
-- Riwayat transaksi dengan pencarian dan penyaring.
-- Grafik arus keuangan enam bulan terakhir.
-- Target tabungan dan perkembangan jumlah terkumpul.
-- Data setiap akun dilindungi oleh kebijakan Row Level Security (RLS).
+- Login pengguna melalui Supabase Auth.
+- Ringkasan saldo, pemasukan, pengeluaran, dan grafik keuangan.
+- Tambah, ubah, hapus, cari, dan filter transaksi.
+- Kelola kategori pemasukan dan pengeluaran.
+- Target tabungan dengan satu rekening tabungan bersama.
+- Pencatatan setoran dan penarikan tabungan beserta riwayatnya.
+- Anggaran bulanan per kategori.
+- Laporan bulanan dan tahunan.
+- Catatan bulanan.
+- Perlindungan data pengguna melalui Row Level Security (RLS) di Supabase.
 
 ## Teknologi
 
-- HTML, CSS, dan JavaScript.
+- HTML, CSS, JavaScript.
 - Supabase Auth dan PostgreSQL.
-- GitHub Pages untuk penerbitan situs.
+- GitHub Pages.
 
-## Pengaturan Supabase
+## Konfigurasi Supabase
 
-Proyek: `finance-report`
+Proyek Supabase: `finance-report`
 
-Alamat API:
+URL API:
 `https://wquhcectynbnswjstddr.supabase.co`
 
-Aplikasi menggunakan kunci **publishable** di sisi peramban. Kunci rahasia / service role tidak boleh dimasukkan ke dalam kode situs.
+Aplikasi menggunakan publishable key di sisi peramban. Jangan pernah memasukkan service role key atau secret key ke dalam file frontend.
 
-Tabel yang digunakan:
-- `public.transactions`
-- `public.savings_goals`
+## Catatan keamanan dan data
 
-Kedua tabel mengaktifkan RLS. Pengguna yang masuk hanya dapat membaca dan mengelola baris dengan `user_id` miliknya.
+- Data transaksi dan tabungan disimpan di Supabase.
+- Kebijakan RLS harus tetap aktif pada tabel yang menyimpan data pengguna.
+- Setoran dan penarikan tabungan di aplikasi hanya mencatat perpindahan dana yang sudah dilakukan secara nyata melalui rekening bank; aplikasi tidak mengirim transfer ke bank.
+- Jangan menghapus tabel, kebijakan, fungsi database, atau data Supabase saat membersihkan file frontend.
 
-## Pengaturan alamat masuk
+## Pengembangan
 
-Sebelum pendaftaran akun dipakai, buka Supabase Dashboard → Authentication → URL Configuration. Atur:
+File utama aplikasi:
+- `index.html` — struktur halaman.
+- `style.css` — tampilan dan responsivitas.
+- `script.js` — logika aplikasi dan integrasi Supabase.
 
-- Site URL: `https://mralde.github.io/myfinance/`
-- Redirect URLs: tambahkan `https://mralde.github.io/myfinance/**`
-
-Jika alamat situs berubah, perbarui pengaturan ini.
-
-## Penerbitan
-
-Kode pengembangan berada di branch `finance-report-rebuild`. Perubahan belum menggantikan situs utama. Setelah pengujian selesai, branch ini dapat diterbitkan ke branch utama agar GitHub Pages menampilkan aplikasi baru.
-
-## Catatan
-
-Saldo bersih pada ringkasan dihitung dari total pemasukan dikurangi total pengeluaran pada bulan berjalan. Target tabungan dicatat terpisah dan tidak otomatis mengurangi saldo transaksi.
+Pastikan perubahan diuji sebelum diterbitkan ke situs utama.
