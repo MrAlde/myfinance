@@ -882,6 +882,7 @@ $("#tambah-target").addEventListener("click", () => bukaDialogTarget());
 $("#tambah-transfer-tabungan").addEventListener("click", () => bukaDialogTransfer());
 pasangFormatNominal($("#nominal"));
 pasangFormatNominal($("#nominal-transfer-tabungan"));
+pasangFormatNominal($("#nominal-anggaran"));
 $("#form-transfer-tabungan").addEventListener("submit", simpanTransferTabungan);
 $("#form-transaksi").addEventListener("submit", simpanTransaksi);
 $("#form-target").addEventListener("submit", simpanTarget);
