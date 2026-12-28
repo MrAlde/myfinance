@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12a875"/>
+      <stop offset="1" stop-color="#07583f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#071d17"/>
+  <rect x="38" y="38" width="436" height="436" rx="104" fill="url(#bg)" stroke="#8de7b7" stroke-opacity=".55" stroke-width="5"/>
+  <text x="256" y="292" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="116" font-weight="800" letter-spacing="-8">ALDI</text>
+</svg>
