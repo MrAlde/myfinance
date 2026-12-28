@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "Catatan Keuangan Pribadi",
+  "short_name": "MyFinance",
+  "description": "Aplikasi pencatatan dan pemantauan keuangan pribadi.",
+  "lang": "id-ID",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "orientation": "portrait",
+  "background_color": "#071d17",
+  "theme_color": "#071d17",
+  "icons": [
+    {
+      "src": "./icons/myfinance-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/myfinance-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
