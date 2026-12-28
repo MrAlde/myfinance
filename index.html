@@ -2,16 +2,22 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071d17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MyFinance">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/myfinance-icon.svg">
   <meta name="description" content="Catat, pantau, dan kelola keuangan pribadi dengan mudah.">
   <title>Catatan Keuangan Pribadi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=donut-amount-fit-1">
+  <link rel="stylesheet" href="style.css?v=pwa-shell-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="script.js?v=budget-edit-verify-2" defer></script>
+  <script src="script.js?v=pwa-shell-1" defer></script>
 </head>
 <body>
   <div id="pemberitahuan" class="pemberitahuan" role="status"></div>
@@ -234,5 +240,15 @@
       <div class="aksi-dialog"><button type="button" class="tombol sekunder" data-tutup="dialog-saldo-awal">Batal</button><button class="tombol utama" type="submit">Simpan saldo awal</button></div>
     </form>
   </dialog>
+
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch((error) => {
+          console.warn("MyFinance: service worker gagal didaftarkan.", error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
