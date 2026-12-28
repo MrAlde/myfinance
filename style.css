@@ -713,3 +713,25 @@ input::placeholder,textarea::placeholder{color:#71809b}
     font-size:clamp(11px,3.1vw,13px);
   }
 }
+
+
+/* PENYESUAIAN PWA IPHONE */
+@supports (padding: max(0px)) {
+  body { padding-top: env(safe-area-inset-top); }
+  @media (max-width:720px) {
+    .sisi {
+      height: calc(64px + env(safe-area-inset-bottom));
+      padding-bottom: max(5px, env(safe-area-inset-bottom));
+    }
+    .isi {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
+}
+button, .nav-item, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (display-mode: standalone) {
+  html { min-height: 100%; background: #071d17; }
+  body { min-height: 100vh; }
+}
